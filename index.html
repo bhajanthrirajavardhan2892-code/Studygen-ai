@@ -2,696 +2,781 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#090b18">
-    <title>STUDYGEN AI | Smart Exam Preparation</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-    <style>
-        :root {
-            --bg: #090b18;
-            --panel: #11152a;
-            --panel2: #171c35;
-            --purple: #8b5cf6;
-            --purple2: #a78bfa;
-            --text: #f5f3ff;
-            --muted: #9ca3b8;
-            --border: rgba(255,255,255,.09);
-            --green: #6ee7b7;
-            --red: #fb7185;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            min-height: 100vh;
-            background:
-                radial-gradient(circle at 80% 10%, rgba(105,65,190,.16), transparent 30%),
-                var(--bg);
-            color: var(--text);
-            font-family: 'Inter', sans-serif;
-        }
-
-        button, input, select, textarea {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        .app {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            width: 245px;
-            flex-shrink: 0;
-            padding: 27px 18px;
-            background: rgba(13,16,33,.96);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 0 8px 42px;
-        }
-
-        .brand-icon {
-            width: 43px;
-            height: 43px;
-            border-radius: 14px;
-            background: linear-gradient(135deg,#8b5cf6,#5b35c7);
-            display: grid;
-            place-items: center;
-            font-size: 20px;
-            box-shadow: 0 5px 25px rgba(139,92,246,.3);
-        }
-
-        .brand h2 {
-            font-size: 19px;
-            font-weight: 800;
-            letter-spacing: -.7px;
-        }
-
-        .brand span {
-            display: block;
-            font-size: 10px;
-            color: var(--muted);
-            letter-spacing: 2px;
-            margin-top: 3px;
-        }
-
-        .nav-label {
-            color: #737b99;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 1.7px;
-            margin: 0 12px 13px;
-        }
-
-        .nav-btn {
-            width: 100%;
-            border: 0;
-            background: transparent;
-            color: #aeb5ca;
-            padding: 14px 13px;
-            border-radius: 11px;
-            text-align: left;
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            margin-bottom: 7px;
-            transition: .2s;
-            font-size: 13px;
-        }
-
-        .nav-btn:hover, .nav-btn.active {
-            background: rgba(139,92,246,.16);
-            color: white;
-        }
-
-        .nav-btn.active {
-            box-shadow: inset 3px 0 var(--purple2);
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            padding: 15px;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            background: rgba(139,92,246,.08);
-        }
-
-        .sidebar-bottom p {
-            color: var(--muted);
-            font-size: 11px;
-            line-height: 1.7;
-            margin-top: 7px;
-        }
-
-        .main {
-            flex: 1;
-            min-width: 0;
-            padding: 30px 4.5%;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 33px;
-        }
-
-        .topbar h3 {
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .topbar p {
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .status-pill {
-            border: 1px solid rgba(110,231,183,.2);
-            color: var(--green);
-            padding: 9px 13px;
-            border-radius: 30px;
-            font-size: 11px;
-            background: rgba(110,231,183,.06);
-        }
-
-        .section {
-            display: none;
-            animation: appear .3s ease;
-        }
-
-        .section.active-section {
-            display: block;
-        }
-
-        @keyframes appear {
-            from { opacity: 0; transform: translateY(7px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .hero {
-            min-height: 310px;
-            border: 1px solid rgba(167,139,250,.2);
-            border-radius: 23px;
-            padding: 38px 42px;
-            background:
-                radial-gradient(circle at 83% 50%, rgba(139,92,246,.28), transparent 25%),
-                linear-gradient(120deg,#171832,#201747 65%,#17152e);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 25px;
-        }
-
-        .hero-content {
-            max-width: 580px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .eyebrow {
-            color: #c4b5fd;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            margin-bottom: 17px;
-        }
-
-        .hero h1 {
-            font-size: clamp(29px,4vw,45px);
-            line-height: 1.17;
-            letter-spacing: -1.8px;
-            max-width: 520px;
-        }
-
-        .hero h1 span {
-            color: #b69aff;
-        }
-
-        .hero p {
-            color: #c2bdd5;
-            font-size: 13px;
-            line-height: 1.8;
-            margin: 17px 0 24px;
-            max-width: 440px;
-        }
-
-        .primary-btn {
-            border: 0;
-            border-radius: 10px;
-            padding: 13px 19px;
-            color: white;
-            font-weight: 700;
-            font-size: 12px;
-            background: linear-gradient(135deg,#9865fa,#7141d7);
-            box-shadow: 0 7px 22px rgba(139,92,246,.25);
-            transition: .2s;
-        }
-
-        .primary-btn:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.1);
-        }
-
-        .primary-btn:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .hero-orb {
-            width: 175px;
-            height: 175px;
-            flex-shrink: 0;
-            margin-right: 45px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            font-size: 61px;
-            color: #eee7ff;
-            background: radial-gradient(circle at 35% 30%,#d4c2ff,#8b5cf6 45%,#40218e 75%);
-            box-shadow: 0 0 55px rgba(139,92,246,.4), inset -10px -12px 30px rgba(25,10,70,.35);
-            animation: float 4s ease-in-out infinite;
-        }
-
-        @keyframes float {
-            50% { transform: translateY(-10px); }
-        }
-
-        .floating-tag {
-            position: absolute;
-            right: 30px;
-            bottom: 28px;
-            padding: 10px 13px;
-            border: 1px solid var(--border);
-            background: rgba(14,12,35,.8);
-            border-radius: 10px;
-            font-size: 10px;
-            color: #ddd2ff;
-        }
-
-        .section-heading {
-            margin: 35px 0 17px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .section-heading h2 {
-            font-size: 17px;
-        }
-
-        .section-heading p {
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .exam-grid {
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
-            gap: 17px;
-        }
-
-        .exam-card {
-            border: 1px solid var(--border);
-            background: linear-gradient(145deg,#151a32,#101426);
-            border-radius: 16px;
-            padding: 22px;
-            transition: .2s;
-            cursor: pointer;
-        }
-
-        .exam-card:hover {
-            border-color: var(--purple);
-            transform: translateY(-4px);
-            background: #1b1b3b;
-        }
-
-        .exam-icon {
-            width: 43px;
-            height: 43px;
-            border-radius: 12px;
-            display: grid;
-            place-items: center;
-            background: rgba(139,92,246,.17);
-            color: #c4b5fd;
-            font-size: 18px;
-            margin-bottom: 15px;
-        }
-
-        .exam-card h3 {
-            font-size: 14px;
-        }
-
-        .exam-card p {
-            color: var(--muted);
-            font-size: 11px;
-            line-height: 1.6;
-            margin-top: 7px;
-        }
-
-        .form-panel, .result-panel {
-            background: linear-gradient(145deg,#14192f,#101426);
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            padding: 27px;
-        }
-
-        .page-title {
-            font-size: 25px;
-            letter-spacing: -.8px;
-        }
-
-        .page-subtitle {
-            color: var(--muted);
-            font-size: 12px;
-            line-height: 1.7;
-            margin: 9px 0 25px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 19px;
-        }
-
-        .field {
-            min-width: 0;
-        }
-
-        .field.full {
-            grid-column: 1 / -1;
-        }
-
-        .field label {
-            display: block;
-            font-size: 11px;
-            font-weight: 600;
-            color: #d9d5e8;
-            margin-bottom: 9px;
-        }
-
-        .field input, .field select {
-            width: 100%;
-            padding: 13px 14px;
-            border-radius: 9px;
-            outline: none;
-            color: white;
-            background: #0c1123;
-            border: 1px solid #2a304b;
-            font-size: 12px;
-        }
-
-        .field input:focus, .field select:focus {
-            border-color: var(--purple);
-            box-shadow: 0 0 0 3px rgba(139,92,246,.1);
-        }
-
-        .field select option {
-            background: #11152a;
-        }
-
-        .upload-box {
-            border: 1px dashed #62518f;
-            border-radius: 12px;
-            padding: 22px;
-            text-align: center;
-            background: rgba(139,92,246,.05);
-        }
-
-        .upload-box i {
-            color: #b9a2ff;
-            font-size: 25px;
-            margin-bottom: 10px;
-        }
-
-        .upload-box p {
-            color: var(--muted);
-            font-size: 11px;
-            margin: 8px 0 13px;
-        }
-
-        .upload-box input {
-            display: block;
-            max-width: 100%;
-            margin: auto;
-            font-size: 11px;
-        }
-
-        .upload-name {
-            color: var(--green);
-            font-size: 11px;
-            margin-top: 10px;
-            overflow-wrap: anywhere;
-        }
-
-        .form-actions {
-            margin-top: 24px;
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            flex-wrap: wrap;
-        }
-
-        .secondary-btn {
-            padding: 12px 17px;
-            border: 1px solid var(--border);
-            background: #1b2038;
-            color: #e8e4f5;
-            border-radius: 9px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .secondary-btn:hover {
-            border-color: var(--purple);
-        }
-
-        .status-message {
-            min-height: 20px;
-            font-size: 11px;
-            margin-top: 16px;
-            line-height: 1.6;
-            overflow-wrap: anywhere;
-        }
-
-        .result-toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 9px;
-            margin: 20px 0;
-        }
-
-        .result-meta {
-            color: #b7a5e9;
-            font-size: 11px;
-            line-height: 1.7;
-            padding-bottom: 15px;
-            border-bottom: 1px solid var(--border);
-            overflow-wrap: anywhere;
-        }
-
-        .result-content {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            color: #e7e5f0;
-            font-size: 13px;
-            line-height: 1.85;
-            padding-top: 20px;
-            min-height: 220px;
-        }
-
-        .empty-result {
-            color: var(--muted);
-        }
-
-        .footer {
-            text-align: center;
-            color: #707891;
-            font-size: 10px;
-            padding: 30px 0 5px;
-        }
-
-        @media(max-width:850px) {
-            .sidebar { width: 205px; }
-            .hero-orb { margin-right: 5px; width: 135px; height: 135px; }
-            .main { padding: 25px 3%; }
-        }
-
-        @media(max-width:650px) {
-            .app { display: block; }
-            .sidebar {
-                width: 100%;
-                padding: 13px;
-                border-right: 0;
-                border-bottom: 1px solid var(--border);
-            }
-            .brand { margin: 0 5px 13px; }
-            .nav-label, .sidebar-bottom { display: none; }
-            .nav-btn {
-                width: auto;
-                display: inline-flex;
-                margin: 0 3px;
-                padding: 10px;
-                font-size: 10px;
-            }
-            .sidebar nav { display: flex; flex-wrap: wrap; }
-            .main { padding: 20px 15px; }
-            .topbar { margin-bottom: 20px; }
-            .hero { padding: 27px 22px; min-height: 290px; }
-            .hero-orb { display: none; }
-            .floating-tag { right: 15px; bottom: 12px; }
-            .exam-grid { grid-template-columns: 1fr; }
-            .form-grid { grid-template-columns: 1fr; }
-            .field.full { grid-column: auto; }
-            .form-panel, .result-panel { padding: 19px; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STUDYGEN AI - Smart Exam Preparation</title>
+<meta name="theme-color" content="#090b18">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+:root {
+    --bg:#090b18;
+    --panel:#11162b;
+    --panel2:#171d37;
+    --purple:#8b5cf6;
+    --light:#bda7ff;
+    --text:#f5f3ff;
+    --muted:#9ca3b8;
+    --border:rgba(255,255,255,.09);
+    --green:#6ee7b7;
+    --red:#fb7185;
+}
+
+* {
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body {
+    min-height:100vh;
+    background:
+        radial-gradient(circle at 80% 5%,rgba(139,92,246,.14),transparent 30%),
+        var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+}
+
+button,input,select {
+    font:inherit;
+}
+
+button {
+    cursor:pointer;
+}
+
+.app {
+    display:flex;
+    min-height:100vh;
+}
+
+.sidebar {
+    width:245px;
+    flex-shrink:0;
+    background:#0d1021;
+    border-right:1px solid var(--border);
+    padding:27px 18px;
+    display:flex;
+    flex-direction:column;
+}
+
+.brand {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin:0 8px 42px;
+}
+
+.brand-icon {
+    width:43px;
+    height:43px;
+    border-radius:14px;
+    display:grid;
+    place-items:center;
+    background:linear-gradient(135deg,#a78bfa,#6335c9);
+    font-size:20px;
+}
+
+.brand h2 {
+    font-size:18px;
+    font-weight:800;
+}
+
+.brand span {
+    display:block;
+    font-size:9px;
+    letter-spacing:2px;
+    color:var(--muted);
+    margin-top:4px;
+}
+
+.nav-label {
+    font-size:10px;
+    letter-spacing:2px;
+    color:#747d9b;
+    margin:0 12px 14px;
+}
+
+.nav-btn {
+    width:100%;
+    display:flex;
+    gap:13px;
+    align-items:center;
+    border:0;
+    background:transparent;
+    color:#aeb5ca;
+    padding:14px;
+    border-radius:10px;
+    margin-bottom:7px;
+    font-size:12px;
+    text-align:left;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+    background:rgba(139,92,246,.17);
+    color:white;
+}
+
+.nav-btn.active {
+    box-shadow:inset 3px 0 var(--purple);
+}
+
+.sidebar-bottom {
+    margin-top:auto;
+    padding:15px;
+    border:1px solid var(--border);
+    border-radius:13px;
+    background:rgba(139,92,246,.07);
+}
+
+.sidebar-bottom strong {
+    font-size:11px;
+}
+
+.sidebar-bottom p {
+    font-size:10px;
+    color:var(--muted);
+    line-height:1.7;
+    margin-top:7px;
+}
+
+.main {
+    flex:1;
+    min-width:0;
+    padding:30px 4%;
+}
+
+.topbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:32px;
+}
+
+.topbar h3 {
+    font-size:14px;
+}
+
+.topbar p {
+    color:var(--muted);
+    font-size:11px;
+    margin-top:5px;
+}
+
+.status-pill {
+    font-size:10px;
+    color:var(--green);
+    background:rgba(110,231,183,.07);
+    border:1px solid rgba(110,231,183,.2);
+    padding:9px 13px;
+    border-radius:30px;
+}
+
+.section {
+    display:none;
+}
+
+.section.active {
+    display:block;
+    animation:fade .25s ease;
+}
+
+@keyframes fade {
+    from {opacity:0;transform:translateY(6px)}
+    to {opacity:1;transform:translateY(0)}
+}
+
+.hero {
+    min-height:310px;
+    padding:38px 42px;
+    border:1px solid rgba(167,139,250,.2);
+    border-radius:23px;
+    background:
+        radial-gradient(circle at 80% 50%,rgba(139,92,246,.28),transparent 25%),
+        linear-gradient(120deg,#171832,#201747,#17152e);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    position:relative;
+    overflow:hidden;
+}
+
+.hero-content {
+    max-width:570px;
+    z-index:1;
+}
+
+.eyebrow {
+    color:#c4b5fd;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:2px;
+    margin-bottom:17px;
+}
+
+.hero h1 {
+    font-size:clamp(29px,4vw,44px);
+    letter-spacing:-1.7px;
+    line-height:1.2;
+}
+
+.hero h1 span {
+    color:#b69aff;
+}
+
+.hero p {
+    color:#c2bdd5;
+    font-size:12px;
+    line-height:1.8;
+    margin:17px 0 23px;
+    max-width:430px;
+}
+
+.hero-orb {
+    width:165px;
+    height:165px;
+    flex-shrink:0;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-size:60px;
+    color:white;
+    background:radial-gradient(circle at 35% 30%,#d4c2ff,#8b5cf6 50%,#40218e);
+    box-shadow:0 0 55px rgba(139,92,246,.4);
+    animation:float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+    50% {transform:translateY(-10px)}
+}
+
+.floating-tag {
+    position:absolute;
+    bottom:17px;
+    right:22px;
+    font-size:9px;
+    color:#ddd2ff;
+    padding:9px 12px;
+    border:1px solid var(--border);
+    background:#17132e;
+    border-radius:9px;
+}
+
+.primary-btn {
+    padding:13px 19px;
+    border:0;
+    border-radius:9px;
+    background:linear-gradient(135deg,#9865fa,#7141d7);
+    color:white;
+    font-size:11px;
+    font-weight:700;
+    box-shadow:0 7px 22px rgba(139,92,246,.2);
+}
+
+.primary-btn:hover {
+    filter:brightness(1.12);
+    transform:translateY(-1px);
+}
+
+.primary-btn:disabled {
+    opacity:.55;
+    cursor:not-allowed;
+}
+
+.section-heading {
+    margin:35px 0 17px;
+}
+
+.section-heading h2 {
+    font-size:17px;
+}
+
+.section-heading p {
+    color:var(--muted);
+    font-size:11px;
+    margin-top:6px;
+}
+
+.exam-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:17px;
+}
+
+.exam-card {
+    border:1px solid var(--border);
+    background:linear-gradient(145deg,#151a32,#101426);
+    border-radius:15px;
+    padding:22px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.exam-card:hover {
+    border-color:var(--purple);
+    transform:translateY(-4px);
+}
+
+.exam-icon {
+    width:43px;
+    height:43px;
+    border-radius:12px;
+    display:grid;
+    place-items:center;
+    color:#c4b5fd;
+    background:rgba(139,92,246,.17);
+    font-size:18px;
+    margin-bottom:15px;
+}
+
+.exam-card h3 {
+    font-size:14px;
+}
+
+.exam-card p {
+    color:var(--muted);
+    font-size:10px;
+    line-height:1.7;
+    margin-top:8px;
+}
+
+.page-title {
+    font-size:25px;
+    letter-spacing:-.8px;
+}
+
+.page-subtitle {
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.7;
+    margin:9px 0 24px;
+}
+
+.form-panel,.result-panel {
+    background:linear-gradient(145deg,#14192f,#101426);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:27px;
+}
+
+.form-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:19px;
+}
+
+.field {
+    min-width:0;
+}
+
+.field.full {
+    grid-column:1/-1;
+}
+
+.field label {
+    display:block;
+    font-size:11px;
+    font-weight:600;
+    color:#d9d5e8;
+    margin-bottom:9px;
+}
+
+.field input,.field select {
+    width:100%;
+    padding:13px;
+    border-radius:9px;
+    outline:none;
+    color:white;
+    background:#0c1123;
+    border:1px solid #2a304b;
+    font-size:11px;
+}
+
+.field input:focus,.field select:focus {
+    border-color:var(--purple);
+}
+
+.field select option {
+    background:#11152a;
+}
+
+.upload-box {
+    border:1px dashed #62518f;
+    border-radius:12px;
+    padding:23px;
+    text-align:center;
+    background:rgba(139,92,246,.05);
+}
+
+.upload-box i {
+    color:#b9a2ff;
+    font-size:25px;
+    margin-bottom:10px;
+}
+
+.upload-box strong {
+    display:block;
+    font-size:12px;
+}
+
+.upload-box p {
+    color:var(--muted);
+    font-size:10px;
+    margin:8px 0 12px;
+}
+
+.upload-box input {
+    max-width:100%;
+    font-size:11px;
+}
+
+.upload-name {
+    color:var(--green);
+    font-size:10px;
+    margin-top:10px;
+    overflow-wrap:anywhere;
+}
+
+.form-actions,.result-toolbar {
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:22px;
+}
+
+.secondary-btn {
+    padding:12px 16px;
+    border:1px solid var(--border);
+    background:#1b2038;
+    color:#e8e4f5;
+    border-radius:9px;
+    font-size:10px;
+    font-weight:600;
+}
+
+.secondary-btn:hover {
+    border-color:var(--purple);
+}
+
+.status-message {
+    min-height:20px;
+    margin-top:15px;
+    font-size:10px;
+    line-height:1.6;
+    overflow-wrap:anywhere;
+}
+
+.result-meta {
+    color:#b7a5e9;
+    font-size:10px;
+    line-height:1.7;
+    padding-bottom:15px;
+    border-bottom:1px solid var(--border);
+}
+
+.result-content {
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    color:#e7e5f0;
+    font-size:12px;
+    line-height:1.85;
+    padding-top:20px;
+    min-height:220px;
+}
+
+.empty-result {
+    color:var(--muted);
+}
+
+.footer {
+    text-align:center;
+    color:#707891;
+    font-size:9px;
+    padding:30px 0 5px;
+}
+
+@media(max-width:850px) {
+    .sidebar {width:205px}
+    .main {padding:25px 3%}
+    .hero-orb {width:130px;height:130px}
+}
+
+@media(max-width:650px) {
+    .app {display:block}
+    .sidebar {
+        width:100%;
+        padding:12px;
+        border-right:0;
+        border-bottom:1px solid var(--border);
+    }
+    .brand {margin:0 5px 12px}
+    .nav-label,.sidebar-bottom {display:none}
+    .sidebar nav {display:flex;flex-wrap:wrap}
+    .nav-btn {
+        width:auto;
+        display:inline-flex;
+        padding:10px;
+        margin:0 3px;
+        font-size:9px;
+    }
+    .main {padding:20px 15px}
+    .hero {padding:27px 21px;min-height:280px}
+    .hero-orb {display:none}
+    .exam-grid {grid-template-columns:1fr}
+    .form-grid {grid-template-columns:1fr}
+    .field.full {grid-column:auto}
+    .form-panel,.result-panel {padding:18px}
+}
+</style>
 </head>
 
 <body>
 <div class="app">
 
-    <aside class="sidebar">
-        <div class="brand">
-            <div class="brand-icon"><i class="fa-solid fa-brain"></i></div>
-            <div>
-                <h2>STUDYGEN AI</h2>
-                <span>SMART LEARNING</span>
-            </div>
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-brain"></i></div>
+        <div>
+            <h2>STUDYGEN AI</h2>
+            <span>SMART LEARNING</span>
+        </div>
+    </div>
+
+    <div class="nav-label">MENU</div>
+
+    <nav>
+        <button type="button" class="nav-btn active" data-section="dashboard">
+            <i class="fa-solid fa-house"></i> Dashboard
+        </button>
+        <button type="button" class="nav-btn" data-section="generator">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Question Generator
+        </button>
+        <button type="button" class="nav-btn" data-section="results">
+            <i class="fa-solid fa-file-lines"></i> My Results
+        </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <strong><i class="fa-solid fa-lightbulb"></i> Study smarter</strong>
+        <p>Turn your notes into exam-ready questions and answers with AI.</p>
+    </div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+    <div>
+        <h3>AI-Powered Learning Workspace</h3>
+        <p>Prepare better. Practice smarter. Perform confidently.</p>
+    </div>
+    <div class="status-pill">
+        <i class="fa-solid fa-circle" style="font-size:7px"></i>
+        AI Workspace
+    </div>
+</header>
+
+<!-- DASHBOARD -->
+
+<section id="dashboardSection" class="section active">
+
+    <div class="hero">
+        <div class="hero-content">
+            <div class="eyebrow">YOUR PERSONAL AI STUDY ASSISTANT</div>
+            <h1>Prepare for exams the <span>smarter way.</span></h1>
+            <p>Upload your study materials and generate important exam questions with clear answers in seconds.</p>
+            <button type="button" class="primary-btn" id="startBtn">
+                Start Generating <i class="fa-solid fa-arrow-right"></i>
+            </button>
         </div>
 
-        <div class="nav-label">MENU</div>
+        <div class="hero-orb"><i class="fa-solid fa-brain"></i></div>
+        <div class="floating-tag"><i class="fa-solid fa-sparkles"></i> Powered by Gemini AI</div>
+    </div>
 
-        <nav>
-            <button type="button" class="nav-btn active" data-section="dashboard">
-                <i class="fa-solid fa-house"></i> Dashboard
-            </button>
+    <div class="section-heading">
+        <h2>Explore Exam Categories</h2>
+        <p>Choose an exam to begin your preparation.</p>
+    </div>
 
-            <button type="button" class="nav-btn" data-section="generator">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> Question Generator
-            </button>
-
-            <button type="button" class="nav-btn" data-section="results">
-                <i class="fa-solid fa-file-lines"></i> My Results
-            </button>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <i class="fa-solid fa-lightbulb" style="color:#c4b5fd"></i>
-            <strong style="font-size:11px">Study smarter</strong>
-            <p>Turn your notes into exam-ready questions and answers with AI.</p>
+    <div class="exam-grid">
+        <div class="exam-card" data-exam="JEE Main" role="button" tabindex="0">
+            <div class="exam-icon"><i class="fa-solid fa-atom"></i></div>
+            <h3>JEE Main</h3>
+            <p>Practice engineering entrance examination questions.</p>
         </div>
-    </aside>
 
-    <main class="main">
+        <div class="exam-card" data-exam="NEET" role="button" tabindex="0">
+            <div class="exam-icon"><i class="fa-solid fa-dna"></i></div>
+            <h3>NEET</h3>
+            <p>Prepare with medical entrance examination practice.</p>
+        </div>
 
-        <header class="topbar">
-            <div>
-                <h3>AI-Powered Learning Workspace</h3>
-                <p>Prepare better. Practice smarter. Perform confidently.</p>
-            </div>
-            <div class="status-pill">
-                <i class="fa-solid fa-circle" style="font-size:7px"></i>
-                AI Workspace
-            </div>
-        </header>
+        <div class="exam-card" data-exam="GATE" role="button" tabindex="0">
+            <div class="exam-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <h3>GATE</h3>
+            <p>Generate technical and subject-based practice questions.</p>
+        </div>
+    </div>
+</section>
 
-        <!-- DASHBOARD -->
-        <section id="dashboardSection" class="section active-section">
+<!-- GENERATOR -->
 
-            <div class="hero">
-                <div class="hero-content">
-                    <div class="eyebrow">YOUR PERSONAL AI STUDY ASSISTANT</div>
-                    <h1>Prepare for exams the <span>smarter way.</span></h1>
-                    <p>
-                        Upload your study materials and generate important
-                        exam questions with clear answers in seconds.
-                    </p>
-                    <button type="button" class="primary-btn" id="startBtn">
-                        Start Generating <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                </div>
+<section id="generatorSection" class="section">
 
-                <div class="hero-orb">
-                    <i class="fa-solid fa-brain"></i>
-                </div>
+    <h1 class="page-title">Question Generator</h1>
+    <p class="page-subtitle">Enter your exam details, upload your PDF notes and generate questions with answers.</p>
 
-                <div class="floating-tag">
-                    <i class="fa-solid fa-sparkles"></i> Powered by Gemini AI
-                </div>
+    <div class="form-panel">
+
+        <div class="form-grid">
+
+            <div class="field">
+                <label for="examCategory">Exam Category</label>
+                <select id="examCategory">
+                    <option value="Normal Exam">Normal Exam</option>
+                    <option value="Competitive Exam">Competitive Exam</option>
+                </select>
             </div>
 
-            <div class="section-heading">
-                <div>
-                    <h2>Explore Exam Categories</h2>
-                    <p>Choose an exam to begin your preparation.</p>
+            <div class="field">
+                <label for="competitiveExam">Exam Name</label>
+                <select id="competitiveExam">
+                    <option value="College / University Exam">College / University Exam</option>
+                    <option value="JEE Main">JEE Main</option>
+                    <option value="NEET">NEET</option>
+                    <option value="GATE">GATE</option>
+                    <option value="Other Competitive Exam">Other Competitive Exam</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="subject">Subject Name</label>
+                <input id="subject" type="text" placeholder="Example: Engineering Chemistry">
+            </div>
+
+            <div class="field">
+                <label for="chapter">Chapter / Unit Name</label>
+                <input id="chapter" type="text" placeholder="Example: Nanomaterials">
+            </div>
+
+            <div class="field">
+                <label for="marks">Marks</label>
+                <select id="marks">
+                    <option value="All Marks">All Marks</option>
+                    <option value="2">2 Marks</option>
+                    <option value="5">5 Marks</option>
+                    <option value="10">10 Marks</option>
+                    <option value="15">15 Marks</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="questionType">Question Type</label>
+                <select id="questionType">
+                    <option value="Both">Theory and MCQ</option>
+                    <option value="Theory">Theory Only</option>
+                    <option value="MCQ">MCQ Only</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="questionCount">Number of Questions</label>
+                <select id="questionCount">
+                    <option value="5">5 Questions</option>
+                    <option value="10" selected>10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                    <option value="30">30 Questions</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="language">Answer Language</label>
+                <select id="language">
+                    <option value="Simple English">Simple English</option>
+                    <option value="Telugu">Telugu</option>
+                    <option value="Hindi">Hindi</option>
+                </select>
+            </div>
+
+            <div class="field full">
+                <label>Upload Study Material (PDF)</label>
+                <div class="upload-box">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <strong>Upload your PDF notes</strong>
+                    <p>Select a text-based PDF from your device.</p>
+                    <input id="notesFile" type="file" accept=".pdf,application/pdf">
+                    <div id="notesFileName" class="upload-name">No PDF selected</div>
                 </div>
             </div>
 
-            <div class="exam-grid">
-                <div class="exam-card" data-exam="JEE Main" role="button" tabindex="0">
-                    <div class="exam-icon"><i class="fa-solid fa-atom"></i></div>
-                    <h3>JEE Main</h3>
-                    <p>Practice engineering entrance examination questions.</p>
-                </div>
+        </div>
 
-                <div class="exam-card" data-exam="NEET" role="button" tabindex="0">
-                    <div class="exam-icon"><i class="fa-solid fa-dna"></i></div>
-                    <h3>NEET</h3>
-                    <p>Prepare with medical entrance examination practice.</p>
-                </div>
+        <div class="form-actions">
+            <button type="button" class="primary-btn" id="generateBtn">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Questions
+            </button>
+            <button type="button" class="secondary-btn" id="clearBtn">Clear Form</button>
+        </div>
 
-                <div class="exam-card" data-exam="GATE" role="button" tabindex="0">
-                    <div class="exam-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-                    <h3>GATE</h3>
-                    <p>Generate technical and subject-based practice questions.</p>
-                </div>
-            </div>
-        </section>
+        <div id="statusMessage" class="status-message" aria-live="polite"></div>
+    </div>
+</section>
 
-        <!-- GENERATOR -->
-        <section id="generatorSection" class="section">
-            <h1 class="page-title">Question Generator</h1>
-            <p class="page-subtitle">
-                Enter your exam details, upload your PDF notes and generate
-                questions with answers based on your study material.
-            </p>
+<!-- RESULTS -->
 
-            <div class="form-panel">
-                <div class="form-grid">
+<section id="resultsSection" class="section">
 
-                    <div class="field">
-                        <label for="examCategory">Exam Category</label>
-                        <select id="examCategory">
-                            <option value="Normal Exam">Normal Exam</option>
-                            <option value="Competitive Exam">Competitive Exam</option>
-                        </select>
-                    </div>
+    <h1 class="page-title">Generated Questions & Answers</h1>
+    <p class="page-subtitle">Your AI-generated exam preparation material.</p>
 
-                    <div class="field">
-                        <label for="competitiveExam">Exam Name</label>
-                        <select id="competitiveExam">
-                            <option value="College / University Exam">College / University Exam</option>
-                            <option value="JEE Main">JEE Main</option>
-                            <option value="NEET">NEET</option>
-                            <option value="GATE">GATE</option>
-                            <option value="Other Competitive Exam">Other Competitive Exam</option>
-                        </select>
-                    </div>
+    <div class="result-panel">
 
-                    <div class="field">
-                        <label for="subject">Subject Name</label>
-                        <input id="subject" type="text" placeholder="Example: Engineering Chemistry">
-                    </div>
+        <div id="resultMeta" class="result-meta"></div>
 
-                    <div class="field">
-                        <label for="chapter">Chapter / Unit Name</label>
-                        <input id="chapter" type="text" placeholder="Example: Nanoma
+        <div class="result-toolbar">
+            <button type="button" class="secondary-btn" id="copyBtn">
+                <i class="fa-regular fa-copy"></i> Copy
+            </button>
+
+            <button type="button" class="secondary-btn" id="downloadBtn">
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+            </button>
+
+            <button type="button" class="secondary-btn" id="printBtn">
+                <i class="fa-solid fa-print"></i> Print
+            </button>
+
+            <button type="button" class="secondary-btn" id="newGenerationBtn">
+                <i class="fa-solid fa-plus"></i> New Generation
+            </button>
+        </div>
+
+        <div id="resultContent" class="result-content empty-result">
+            Your generated questions and answers will appear here.
+        </div>
+
+        <div id="resultStatus" class="status-message" aria-live="polite"></div>
+
+    </div>
+</section>
+
+<footer class="footer">
+    STUDYGEN AI · Your Personal AI-Powered Study Assistant
+</footer>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+<script src="./script.js" defer></script>
+
+</body>
+</html>
