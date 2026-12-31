@@ -200,21 +200,46 @@ Generate the questions and answers now.
     );
 
     // 11. Check Mistral API response
-    if (!mistralResponse.ok) {
-      const errorText = await mistralResponse.text();
+    
+if (!mistralResponse.ok) {
+  const errorText = await mistralResponse.text();
 
-      console.error(
-        "MISTRAL API ERROR:",
-        mistralResponse.status,
-        errorText
-      );
+  console.error(
+    "MISTRAL API ERROR:",
+    mistralResponse.status,
+    errorText
+  );
 
-      return res.status(502).json({
-        success: false,
-        error: "Mistral AI request failed.",
-        details: `Mistral API returned HTTP ${mistralResponse.status}.`
-      });
-    }
+  let errorData = {};
+
+  try {
+    errorData = JSON.parse(errorText);
+  } catch {
+    errorData = { message: errorText };
+  }
+
+  const exactMessage =
+    errorData?.message ||
+    errorData?.detail?.message ||
+    errorData?.detail ||
+    errorData?.error?.message ||
+    "Unknown Mistral API error";
+
+  const errorCode =
+    errorData?.code ||
+    errorData?.detail?.code ||
+    errorData?.error?.code ||
+    null;
+
+  return res.status(502).json({
+    success: false,
+    error: "Mistral API request failed.",
+    status: mistralResponse.status,
+    code: errorCode,
+    details: String(exactMessage)
+  });
+}
+
 
     // 12. Read AI response
     const mistralData = await mistralResponse.json();
