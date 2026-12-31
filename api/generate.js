@@ -1,184 +1,125 @@
 
-// =============================================
-// STUDYGEN AI - BACKEND
-// GOOGLE GEMINI API INTEGRATION
-// VERCEL NODE.JS
-// =============================================
-
 export default async function handler(req, res) {
 
-  // 1. Allow POST requests only
+  // Allow POST only
   if (req.method !== "POST") {
     return res.status(405).json({
-      success: false,
       error: "Method not allowed."
     });
   }
 
   try {
 
-    // 2. Get Gemini API key
+    // 1. Get API key
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       console.error("GEMINI_API_KEY is missing.");
 
       return res.status(500).json({
-        success: false,
-        error: "Gemini API key is not configured."
+        error: "Gemini API key is missing. Check Vercel Environment Variables."
       });
     }
 
-    // 3. Read frontend request
+    // 2. Get frontend data
     const { settings, notesText } = req.body || {};
 
     if (!settings || typeof settings !== "object") {
       return res.status(400).json({
-        success: false,
         error: "Question settings are missing."
       });
     }
 
-    // 4. Read student settings
-    const {
-      subject,
-      chapter = "",
-      examType = "normal",
-      competitiveExam = "",
-      marks = "All Marks",
-      questionType = "Both",
-      questionCount = 10,
-      language = "Simple English",
-      answerLanguage = language
-    } = settings;
+    const subject = settings.subject?.trim();
 
-    // 5. Validate subject
-    if (
-      typeof subject !== "string" ||
-      !subject.trim()
-    ) {
+    if (!subject) {
       return res.status(400).json({
-        success: false,
-        error: "Please provide the subject."
+        error: "Please enter your subject."
       });
     }
 
-    // 6. Validate PDF text
-    if (
-      typeof notesText !== "string" ||
-      !notesText.trim()
-    ) {
+    if (!notesText || typeof notesText !== "string") {
       return res.status(400).json({
-        success: false,
-        error: "Please upload your study notes PDF."
+        error: "Please upload valid PDF notes."
       });
     }
 
     if (notesText.length > 100000) {
       return res.status(400).json({
-        success: false,
-        error: "PDF text exceeds the 100000 character limit."
+        error: "PDF text is too large. Upload a shorter PDF."
       });
     }
 
-    // 7. Validate question count
-    const count = Number(questionCount);
+    // 3. Read settings
+    const chapter = settings.chapter || "All Chapters";
+
+    const examType =
+      settings.examType === "competitive"
+        ? settings.competitiveExam || "Competitive Exam"
+        : "Normal Theory Exam";
+
+    const marks = settings.marks || "All Marks";
+
+    const questionType =
+      settings.questionType || "Both";
+
+    const questionCount =
+      Number(settings.questionCount) || 10;
+
+    const language =
+      settings.language ||
+      settings.answerLanguage ||
+      "Simple English";
 
     if (
-      !Number.isInteger(count) ||
-      count < 1 ||
-      count > 30
+      !Number.isInteger(questionCount) ||
+      questionCount < 1 ||
+      questionCount > 30
     ) {
       return res.status(400).json({
-        success: false,
         error: "Question count must be between 1 and 30."
       });
     }
 
-    // 8. Prepare exam information
-    const examName =
-      examType === "competitive"
-        ? competitiveExam || "Competitive Exam"
-        : "Normal Theory Exam";
-
-    // 9. Create STUDYGEN AI prompt
+    // 4. Create prompt
     const prompt = `
-You are STUDYGEN AI, an expert university
-professor and examination question paper setter.
+You are STUDYGEN AI, an expert exam preparation assistant.
 
-Analyze the student's uploaded study notes and
-generate important examination questions with
-accurate answers.
+Analyze the student's uploaded study notes.
 
-STUDENT DETAILS:
+SUBJECT: ${subject}
+CHAPTER: ${chapter}
+EXAM TYPE: ${examType}
+MARKS: ${marks}
+QUESTION TYPE: ${questionType}
+QUESTION COUNT: ${questionCount}
+ANSWER LANGUAGE: ${language}
 
-Subject: ${subject.trim()}
-Chapter: ${chapter || "All chapters"}
-Exam Type: ${examName}
-Marks: ${marks}
-Question Type: ${questionType}
-Number of Questions: ${count}
-Answer Language: ${answerLanguage}
+INSTRUCTIONS:
 
-IMPORTANT INSTRUCTIONS:
-
-1. Read and analyze the complete study notes.
-2. Give priority to topics in the uploaded notes.
-3. Generate ${count} relevant questions.
-4. Follow the selected marks category.
-5. Follow the selected question type.
-6. Provide accurate answers.
-7. Use simple and understandable language.
-8. Avoid unnecessary complicated explanations.
-9. Do not repeat questions.
-10. Do not invent syllabus topics.
-11. Include definitions, examples and formulas
-    wherever necessary.
-12. Give step-by-step solutions for numerical
-    problems.
-
-ANSWER LENGTH:
-
-2 MARKS:
-Give short and precise answers.
-
-5 MARKS:
-Give definitions, explanations and examples.
-
-10 MARKS:
-Give detailed answers with headings,
-important points and examples.
-
-15 MARKS:
-Give comprehensive exam-ready answers with
-sufficient explanation.
-
-QUESTION TYPES:
-
-THEORY:
-Generate theory questions with answers.
-
-MCQ:
-Generate four options and identify the
-correct answer with an explanation.
-
-BOTH:
-Generate both theory questions and MCQs.
+1. Generate questions based primarily on the uploaded notes.
+2. Follow the selected marks category.
+3. Generate up to ${questionCount} useful questions.
+4. Avoid repeated questions.
+5. Provide answers for every question.
+6. Use simple and easy-to-understand language.
+7. For long answers, provide detailed explanations.
+8. Include formulas and solved examples when relevant.
+9. For MCQs, provide four options and the correct answer.
+10. Do not invent information that is not supported by the notes.
+11. Organize questions with proper headings and numbering.
 
 UPLOADED STUDY NOTES:
 
 ${notesText}
 
-Generate the examination questions and answers
-in a clean, well-organized format.
+Generate the examination questions and answers now.
 `;
 
-    // 10. Select Gemini model
+    // 5. Call Google Gemini API
     const model =
-      process.env.GEMINI_MODEL ||
-      "gemini-3.5-flash";
+      process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-    // 11. Call Google Gemini API
     const geminiResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
@@ -190,7 +131,6 @@ in a clean, well-organized format.
         },
 
         body: JSON.stringify({
-
           contents: [
             {
               role: "user",
@@ -206,96 +146,66 @@ in a clean, well-organized format.
             temperature: 0.3,
             maxOutputTokens: 8192
           }
-
-        }),
-
-        signal: AbortSignal.timeout(55000)
+        })
       }
     );
 
-    // 12. Handle Gemini API errors
-    if (!geminiResponse.ok) {
+    // 6. Read Gemini response
+    const geminiData = await geminiResponse.json();
 
-      const errorText = await geminiResponse.text();
+    // 7. Handle API errors
+    if (!geminiResponse.ok) {
 
       console.error(
         "GEMINI API ERROR:",
         geminiResponse.status,
-        errorText
+        geminiData
       );
 
-      let errorData = {};
-
-      try {
-        errorData = JSON.parse(errorText);
-      } catch {
-        errorData = {
-          message: errorText
-        };
-      }
-
-      const exactMessage =
-        errorData?.error?.message ||
-        "Unknown Gemini API error.";
-
       return res.status(502).json({
-        success: false,
         error: "Gemini API request failed.",
-        status: geminiResponse.status,
-        details: exactMessage
+        details:
+          geminiData.error?.message ||
+          `Gemini returned HTTP ${geminiResponse.status}.`
       });
     }
 
-    // 13. Read Gemini response
-    const geminiData = await geminiResponse.json();
-
+    // 8. Extract generated text
     const result =
-      geminiData?.candidates?.[0]?.content?.parts
+      geminiData.candidates?.[0]?.content?.parts
         ?.map(part => part.text || "")
-        .join("")
-        .trim();
+        .join("");
 
-    // 14. Check generated result
     if (!result) {
-
       console.error(
-        "Empty Gemini response:",
-        JSON.stringify(geminiData)
+        "Gemini returned no generated text:",
+        geminiData
       );
 
       return res.status(502).json({
-        success: false,
         error: "Gemini returned an empty response.",
-        details:
-          geminiData?.promptFeedback?.blockReason ||
-          geminiData?.candidates?.[0]?.finishReason ||
-          "No generated text was returned."
+        details: "Check the model response or generation limits."
       });
     }
 
-    // 15. Return successful response
+    // 9. Return successful result
     return res.status(200).json({
       success: true,
       result: result,
-      sources: [],
-      model: model
+      sources: []
     });
 
   } catch (error) {
 
-    // 16. Handle server errors
     console.error(
-      "STUDYGEN AI BACKEND ERROR:",
+      "STUDYGEN BACKEND ERROR:",
       error
     );
 
     return res.status(500).json({
-      success: false,
-      error: "Internal server error.",
-      details:
-        error.message || "Unknown server error."
+      error: "Backend execution failed.",
+      details: error.message
     });
 
   }
-
 }
