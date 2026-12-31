@@ -339,10 +339,12 @@ async function generateQuestions() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error ||
-        data.details ||
-        `Server error: ${response.status}`
+  throw new Error(
+    data.details ||
+    data.error ||
+    `Request failed: HTTP ${response.status}`
+  );
+    }`
       );
     }
 
