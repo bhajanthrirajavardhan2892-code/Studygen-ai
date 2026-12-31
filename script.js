@@ -1,20 +1,22 @@
 
 "use strict";
 
-// ============================================
-// STUDYGEN AI - FRONTEND JAVASCRIPT
-// Google Gemini API + PDF.js
-// ============================================
+// ==============================================
+// STUDYGEN AI - COMPLETE JAVASCRIPT
+// GEMINI AI + PDF UPLOAD + CLEAN ANSWERS
+// ==============================================
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // ----------------------------------------
-    // 1. GET HTML ELEMENTS
-    // ----------------------------------------
+    // ==========================================
+    // 1. HTML ELEMENTS
+    // ==========================================
 
     const subjectInput = document.getElementById("subject");
     const chapterInput = document.getElementById("chapter");
+
     const notesFileInput = document.getElementById("notesFile");
+    const notesFileName = document.getElementById("notesFileName");
 
     const marksSelect = document.getElementById("marks");
     const questionTypeSelect = document.getElementById("questionType");
@@ -33,125 +35,166 @@ document.addEventListener("DOMContentLoaded", function () {
     const printBtn = document.getElementById("printBtn");
     const newGenerationBtn = document.getElementById("newGenerationBtn");
 
-    const notesFileName = document.getElementById("notesFileName");
-
-    let generatedResult = "";
     let uploadedFile = null;
+    let generatedResult = "";
 
 
-    // ----------------------------------------
-    // 2. CHECK REQUIRED ELEMENTS
-    // ----------------------------------------
-
-    if (!generateBtn) {
-        console.error("Generate button not found. Check generateBtn ID.");
-    }
+    // ==========================================
+    // 2. STATUS MESSAGE
+    // ==========================================
 
     function showStatus(message, type = "info") {
 
         if (!statusMessage) return;
 
         statusMessage.textContent = message;
+        statusMessage.className = "status-message " + type;
 
-        statusMessage.className = "status-message";
-
-        if (type === "error") {
-            statusMessage.classList.add("error");
-        }
-
-        if (type === "success") {
-            statusMessage.classList.add("success");
-        }
-
-        if (type === "info") {
-            statusMessage.classList.add("info");
-        }
     }
 
 
-    // ----------------------------------------
-    // 3. NAVIGATION BUTTONS
-    // ----------------------------------------
+    // ==========================================
+    // 3. CLEAN GEMINI RESPONSE
+    // ==========================================
+
+    function cleanAIResponse(text) {
+
+        if (typeof text !== "string") {
+            return "";
+        }
+
+        let cleaned = text;
+
+        // Remove Markdown code fences
+        cleaned = cleaned.replace(/```[a-zA-Z]*\s*/g, "");
+        cleaned = cleaned.replace(/```/g, "");
+
+        // Remove Markdown heading symbols
+        cleaned = cleaned.replace(/^#{1,6}\s*/gm, "");
+
+        // Remove bold and italic markers
+        cleaned = cleaned.replace(/\*\*/g, "");
+        cleaned = cleaned.replace(/\*/g, "");
+
+        // Remove underscore emphasis markers
+        cleaned = cleaned.replace(/__/g, "");
+        cleaned = cleaned.replace(/_/g, "");
+
+        // Remove Markdown horizontal lines
+        cleaned = cleaned.replace(/^\s*[-*_]{3,}\s*$/gm, "");
+
+        // Remove Markdown blockquote symbols
+        cleaned = cleaned.replace(/^\s*>\s?/gm, "");
+
+        // Remove Markdown bullet symbols
+        cleaned = cleaned.replace(/^\s*[-+]\s+/gm, "");
+
+        // Remove Markdown link formatting but keep link text
+        cleaned = cleaned.replace(
+            /\[([^\]]+)\]\([^)]+\)/g,
+            "$1"
+        );
+
+        // Remove unnecessary empty lines
+        cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
+
+        // Remove spaces at the beginning and end
+        cleaned = cleaned.trim();
+
+        return cleaned;
+
+    }
+
+
+    // ==========================================
+    // 4. NAVIGATION
+    // ==========================================
 
     function showSection(sectionName) {
 
-        const sections = document.querySelectorAll(
-            "[data-section-content]"
-        );
+        document.querySelectorAll("[data-section-content]")
+            .forEach(function (section) {
 
-        sections.forEach(function (section) {
-            section.classList.add("hidden");
-        });
+                section.classList.add("hidden");
+
+            });
 
         const target = document.getElementById(sectionName);
 
         if (target) {
             target.classList.remove("hidden");
         } else {
-            console.warn("Section not found:", sectionName);
+            console.error("Section not found:", sectionName);
         }
 
-        document.querySelectorAll("[data-section]").forEach(function (button) {
-            button.classList.remove("active");
+        document.querySelectorAll("[data-section]")
+            .forEach(function (button) {
 
-            if (button.dataset.section === sectionName) {
-                button.classList.add("active");
-            }
-        });
+                button.classList.remove("active");
+
+                if (button.dataset.section === sectionName) {
+                    button.classList.add("active");
+                }
+
+            });
+
     }
 
-    document.querySelectorAll("[data-section]").forEach(function (button) {
 
-        button.addEventListener("click", function () {
+    document.querySelectorAll("[data-section]")
+        .forEach(function (button) {
 
-            const sectionName = button.dataset.section;
+            button.addEventListener("click", function () {
 
-            if (sectionName) {
-                showSection(sectionName);
-            }
+                showSection(button.dataset.section);
+
+            });
 
         });
 
-    });
 
-
-    // ----------------------------------------
-    // 4. DASHBOARD START BUTTON
-    // ----------------------------------------
+    // ==========================================
+    // 5. DASHBOARD START BUTTON
+    // ==========================================
 
     const startBtn = document.getElementById("startBtn");
 
     if (startBtn) {
+
         startBtn.addEventListener("click", function () {
+
             showSection("generatorSection");
+
         });
+
     }
 
 
-    // ----------------------------------------
-    // 5. EXAM CATEGORY BUTTONS
-    // ----------------------------------------
+    // ==========================================
+    // 6. EXAM CATEGORY BUTTONS
+    // ==========================================
 
-    document.querySelectorAll(".exam-card").forEach(function (card) {
+    document.querySelectorAll(".exam-card")
+        .forEach(function (card) {
 
-        card.addEventListener("click", function () {
+            card.addEventListener("click", function () {
 
-            showSection("generatorSection");
+                showSection("generatorSection");
 
-            const examName = card.dataset.exam;
+                const examName = card.dataset.exam;
 
-            if (examName && subjectInput) {
-                subjectInput.value = examName;
-            }
+                if (examName && subjectInput) {
+                    subjectInput.value = examName;
+                }
+
+            });
 
         });
 
-    });
 
-
-    // ----------------------------------------
-    // 6. EXAM TYPE OPTIONS
-    // ----------------------------------------
+    // ==========================================
+    // 7. EXAM TYPE
+    // ==========================================
 
     const examTypeInputs = document.querySelectorAll(
         'input[name="examType"]'
@@ -170,23 +213,29 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!selected || !competitiveOptions) return;
 
         if (selected.value === "competitive") {
+
             competitiveOptions.classList.remove("hidden");
+
         } else {
+
             competitiveOptions.classList.add("hidden");
+
         }
 
     }
 
     examTypeInputs.forEach(function (input) {
+
         input.addEventListener("change", updateExamOptions);
+
     });
 
     updateExamOptions();
 
 
-    // ----------------------------------------
-    // 7. PDF FILE UPLOAD
-    // ----------------------------------------
+    // ==========================================
+    // 8. PDF UPLOAD
+    // ==========================================
 
     if (notesFileInput) {
 
@@ -195,34 +244,41 @@ document.addEventListener("DOMContentLoaded", function () {
             uploadedFile = notesFileInput.files[0] || null;
 
             if (!uploadedFile) {
+
                 if (notesFileName) {
                     notesFileName.textContent = "No file selected";
                 }
+
                 return;
+
             }
 
-            if (uploadedFile.type !== "application/pdf") {
+            if (
+                uploadedFile.type !== "application/pdf" &&
+                !uploadedFile.name.toLowerCase().endsWith(".pdf")
+            ) {
 
                 showStatus("Please upload a PDF file only.", "error");
 
                 notesFileInput.value = "";
                 uploadedFile = null;
 
-                if (notesFileName) {
-                    notesFileName.textContent = "No file selected";
-                }
-
                 return;
+
             }
 
             if (uploadedFile.size > 10 * 1024 * 1024) {
 
-                showStatus("PDF size must be less than 10 MB.", "error");
+                showStatus(
+                    "PDF file must be smaller than 10 MB.",
+                    "error"
+                );
 
                 notesFileInput.value = "";
                 uploadedFile = null;
 
                 return;
+
             }
 
             if (notesFileName) {
@@ -236,16 +292,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ----------------------------------------
-    // 8. EXTRACT TEXT FROM PDF
-    // ----------------------------------------
+    // ==========================================
+    // 9. EXTRACT PDF TEXT
+    // ==========================================
 
     async function extractPDFText(file) {
 
         if (!window.pdfjsLib) {
+
             throw new Error(
-                "PDF.js is not loaded. Check your PDF.js script link in index.html."
+                "PDF.js library is not loaded. Check index.html."
             );
+
         }
 
         pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -254,12 +312,18 @@ document.addEventListener("DOMContentLoaded", function () {
         const arrayBuffer = await file.arrayBuffer();
 
         const pdf = await pdfjsLib.getDocument({
+
             data: new Uint8Array(arrayBuffer)
+
         }).promise;
 
         let extractedText = "";
 
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        for (
+            let pageNumber = 1;
+            pageNumber <= pdf.numPages;
+            pageNumber++
+        ) {
 
             const page = await pdf.getPage(pageNumber);
 
@@ -267,23 +331,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const pageText = textContent.items
                 .map(function (item) {
+
                     return item.str;
+
                 })
                 .join(" ");
 
             extractedText += pageText + "\n";
 
-            if (extractedText.length > 120000) {
-                extractedText = extractedText.substring(0, 120000);
+            if (extractedText.length > 100000) {
+
+                extractedText = extractedText.substring(0, 100000);
+
                 break;
+
             }
 
         }
 
         if (!extractedText.trim()) {
+
             throw new Error(
-                "No readable text found in this PDF. Try a text-based PDF."
+                "No readable text found in the PDF. Please upload a text-based PDF."
             );
+
         }
 
         return extractedText;
@@ -291,9 +362,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ----------------------------------------
-    // 9. GET USER SETTINGS
-    // ----------------------------------------
+    // ==========================================
+    // 10. GET USER SETTINGS
+    // ==========================================
 
     function getSettings() {
 
@@ -307,17 +378,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         return {
 
-            examType: examType ? examType.value : "normal",
+            examType: examType
+                ? examType.value
+                : "normal",
 
             competitiveExam: competitiveExam
                 ? competitiveExam.value
                 : "",
 
-            subject: subjectInput ? subjectInput.value.trim() : "",
+            subject: subjectInput
+                ? subjectInput.value.trim()
+                : "",
 
-            chapter: chapterInput ? chapterInput.value.trim() : "",
+            chapter: chapterInput
+                ? chapterInput.value.trim()
+                : "",
 
-            marks: marksSelect ? marksSelect.value : "All Marks",
+            marks: marksSelect
+                ? marksSelect.value
+                : "All Marks",
 
             questionType: questionTypeSelect
                 ? questionTypeSelect.value
@@ -336,9 +415,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ----------------------------------------
-    // 10. GENERATE QUESTIONS USING BACKEND
-    // ----------------------------------------
+    // ==========================================
+    // 11. GENERATE QUESTIONS USING GEMINI
+    // ==========================================
 
     if (generateBtn) {
 
@@ -349,35 +428,56 @@ document.addEventListener("DOMContentLoaded", function () {
                 const settings = getSettings();
 
                 if (!settings.subject) {
-                    showStatus("Please enter your subject name.", "error");
+
+                    showStatus(
+                        "Please enter your subject name.",
+                        "error"
+                    );
+
                     return;
+
                 }
 
                 if (!uploadedFile) {
-                    showStatus("Please upload your PDF notes.", "error");
+
+                    showStatus(
+                        "Please upload your PDF notes.",
+                        "error"
+                    );
+
                     return;
+
                 }
 
                 generateBtn.disabled = true;
+
                 generateBtn.textContent = "Generating...";
 
                 showStatus("Reading your PDF notes...", "info");
 
                 const notesText = await extractPDFText(uploadedFile);
 
-                showStatus("Generating questions using Gemini AI...", "info");
+                showStatus(
+                    "Generating questions using Gemini AI...",
+                    "info"
+                );
 
                 const response = await fetch("/api/generate", {
 
                     method: "POST",
 
                     headers: {
+
                         "Content-Type": "application/json"
+
                     },
 
                     body: JSON.stringify({
+
                         settings: settings,
+
                         notesText: notesText
+
                     })
 
                 });
@@ -389,20 +489,36 @@ document.addEventListener("DOMContentLoaded", function () {
                     throw new Error(
                         data.details ||
                         data.error ||
-                        "Failed to generate questions."
+                        "Gemini API request failed."
                     );
 
                 }
 
                 if (!data.result) {
-                    throw new Error("Gemini returned an empty response.");
+
+                    throw new Error(
+                        "Gemini returned an empty response."
+                    );
+
                 }
 
-                generatedResult = data.result;
+                // Clean generated AI response
+                generatedResult = cleanAIResponse(data.result);
+
+                if (!generatedResult) {
+
+                    throw new Error(
+                        "No readable answer was generated."
+                    );
+
+                }
 
                 displayResults(data);
 
-                showStatus("Questions generated successfully!", "success");
+                showStatus(
+                    "Questions and answers generated successfully!",
+                    "success"
+                );
 
                 showSection("resultsSection");
 
@@ -415,7 +531,8 @@ document.addEventListener("DOMContentLoaded", function () {
             } finally {
 
                 generateBtn.disabled = false;
-                generateBtn.textContent = "Generate Questions";
+
+                generateBtn.textContent = "✨ Generate Questions";
 
             }
 
@@ -424,23 +541,26 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ----------------------------------------
-    // 11. DISPLAY GENERATED RESULTS
-    // ----------------------------------------
+    // ==========================================
+    // 12. DISPLAY CLEAN RESULTS
+    // ==========================================
 
     function displayResults(data) {
 
         if (resultMeta) {
 
+            const settings = getSettings();
+
             resultMeta.textContent =
-                "Subject: " + getSettings().subject +
-                " | Questions: " + getSettings().questionCount;
+                "Subject: " + settings.subject +
+                " | Chapter: " + (settings.chapter || "All Chapters") +
+                " | Questions: " + settings.questionCount;
 
         }
 
         if (resultContent) {
 
-            resultContent.textContent = data.result;
+            resultContent.textContent = generatedResult;
 
         }
 
@@ -448,50 +568,59 @@ document.addEventListener("DOMContentLoaded", function () {
 
             sourceList.innerHTML = "";
 
-            if (Array.isArray(data.sources)) {
+            const sources = Array.isArray(data.sources)
+                ? data.sources
+                : ["Uploaded PDF Notes"];
 
-                data.sources.forEach(function (source) {
+            sources.forEach(function (source) {
 
-                    const li = document.createElement("li");
+                const li = document.createElement("li");
 
-                    li.textContent = source;
+                li.textContent = source;
 
-                    sourceList.appendChild(li);
+                sourceList.appendChild(li);
 
-                });
-
-            }
+            });
 
         }
 
     }
 
 
-    // ----------------------------------------
-    // 12. COPY BUTTON
-    // ----------------------------------------
+    // ==========================================
+    // 13. COPY BUTTON
+    // ==========================================
 
     if (copyBtn) {
 
         copyBtn.addEventListener("click", async function () {
 
             if (!generatedResult) {
-                showStatus("Generate questions first.", "error");
+
+                showStatus(
+                    "Please generate questions first.",
+                    "error"
+                );
+
                 return;
+
             }
 
             try {
 
                 await navigator.clipboard.writeText(generatedResult);
 
-                showStatus("Results copied successfully!", "success");
+                showStatus(
+                    "Questions copied successfully!",
+                    "success"
+                );
 
             } catch (error) {
 
                 console.error("Copy error:", error);
 
                 showStatus(
-                    "Copy failed. Open the website using HTTPS and try again.",
+                    "Copy failed. Please use HTTPS and try again.",
                     "error"
                 );
 
@@ -502,258 +631,210 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ----------------------------------------
-    // 13. DOWNLOAD BUTTON
-    // ----------------------------------------
+    // ==========================================
+    // 14. DOWNLOAD PDF BUTTON
+    // ==========================================
 
+    if (downloadBtn) {
 
-// ============================================
-// DOWNLOAD GENERATED QUESTIONS AS PDF
-// ============================================
+        downloadBtn.addEventListener("click", function () {
 
-if (downloadBtn) {
+            if (!generatedResult) {
 
-    downloadBtn.addEventListener("click", function () {
+                showStatus(
+                    "Please generate questions first.",
+                    "error"
+                );
 
-        if (!generatedResult) {
-            showStatus("Please generate questions first.", "error");
-            return;
-        }
+                return;
 
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-            showStatus("PDF library is not loaded. Refresh the page.", "error");
-            return;
-        }
+            }
 
-        try {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
 
-            const { jsPDF } = window.jspdf;
+                showStatus(
+                    "PDF library is not loaded. Refresh the page.",
+                    "error"
+                );
 
-            const doc = new jsPDF({
-                orientation: "portrait",
-                unit: "mm",
-                format: "a4"
-            });
+                return;
 
-            const pageWidth = 210;
-            const pageHeight = 297;
-            const margin = 18;
-            const usableWidth = pageWidth - margin * 2;
+            }
 
-            let y = 20;
+            try {
 
-            // Title
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(20);
-            doc.text("STUDYGEN AI", pageWidth / 2, y, {
-                align: "center"
-            });
+                const { jsPDF } = window.jspdf;
 
-            y += 9;
+                const doc = new jsPDF({
 
-            doc.setFontSize(11);
-            doc.setFont("helvetica", "normal");
-            doc.text("Generated Exam Questions and Answers",
-                pageWidth / 2, y, {
-                    align: "center"
+                    orientation: "portrait",
+                    unit: "mm",
+                    format: "a4"
+
                 });
 
-            y += 12;
+                const pageWidth = 210;
+                const pageHeight = 297;
 
-            // Subject details
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(11);
+                const margin = 18;
+                const usableWidth = pageWidth - margin * 2;
 
-            const subject = getSettings().subject;
-            const chapter = getSettings().chapter || "All Chapters";
+                let y = 20;
 
-            doc.text("Subject: " + subject, margin, y);
-
-            y += 7;
-
-            doc.text("Chapter: " + chapter, margin, y);
-
-            y += 12;
-
-            // Separator line
-            doc.setDrawColor(120, 130, 150);
-            doc.line(margin, y, pageWidth - margin, y);
-
-            y += 10;
-
-            // Main content
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(10);
-
-            const lines = doc.splitTextToSize(
-                generatedResult,
-                usableWidth
-            );
-
-            lines.forEach(function (line) {
-
-                if (y > pageHeight - margin) {
-                    doc.addPage();
-                    y = 20;
-                }
-
-                doc.text(line, margin, y);
-
-                y += 6;
-
-            });
-
-            // Footer on every page
-            const totalPages = doc.internal.getNumberOfPages();
-
-            for (let i = 1; i <= totalPages; i++) {
-
-                doc.setPage(i);
-
-                doc.setFontSize(8);
-                doc.setTextColor(120);
+                // Document title
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(21);
 
                 doc.text(
-                    "STUDYGEN AI | Page " + i + " of " + totalPages,
+                    "STUDYGEN AI",
                     pageWidth / 2,
-                    pageHeight - 10,
+                    y,
                     { align: "center" }
+                );
+
+                y += 9;
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(11);
+
+                doc.text(
+                    "GENERATED QUESTIONS AND ANSWERS",
+                    pageWidth / 2,
+                    y,
+                    { align: "center" }
+                );
+
+                y += 13;
+
+                // Subject information
+                const settings = getSettings();
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+
+                doc.text(
+                    "Subject: " + settings.subject,
+                    margin,
+                    y
+                );
+
+                y += 7;
+
+                doc.text(
+                    "Chapter: " + (settings.chapter || "All Chapters"),
+                    margin,
+                    y
+                );
+
+                y += 7;
+
+                doc.text(
+                    "Language: " + settings.language,
+                    margin,
+                    y
+                );
+
+                y += 10;
+
+                doc.setDrawColor(120, 130, 150);
+
+                doc.line(
+                    margin,
+                    y,
+                    pageWidth - margin,
+                    y
+                );
+
+                y += 10;
+
+                // Clean the content again before PDF creation
+                const cleanText = cleanAIResponse(generatedResult);
+
+                // Add answer text
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10);
+
+                const paragraphs = cleanText.split("\n");
+
+                paragraphs.forEach(function (paragraph) {
+
+                    if (!paragraph.trim()) {
+
+                        y += 4;
+
+                        return;
+
+                    }
+
+                    const lines = doc.splitTextToSize(
+                        paragraph,
+                        usableWidth
+                    );
+
+                    lines.forEach(function (line) {
+
+                        if (y > pageHeight - margin - 10) {
+
+                            doc.addPage();
+
+                            y = 20;
+
+                        }
+
+                        doc.text(line, margin, y);
+
+                        y += 6;
+
+                    });
+
+                });
+
+                // Add page numbers
+                const totalPages = doc.internal.getNumberOfPages();
+
+                for (let page = 1; page <= totalPages; page++) {
+
+                    doc.setPage(page);
+
+                    doc.setFont("helvetica", "normal");
+
+                    doc.setFontSize(8);
+
+                    doc.setTextColor(120);
+
+                    doc.text(
+                        "STUDYGEN AI | Page " + page + " of " + totalPages,
+                        pageWidth / 2,
+                        pageHeight - 10,
+                        { align: "center" }
+                    );
+
+                }
+
+                // Download PDF
+                doc.save("STUDYGEN_AI_Questions.pdf");
+
+                showStatus(
+                    "Your PDF has been downloaded successfully!",
+                    "success"
+                );
+
+            } catch (error) {
+
+                console.error("PDF error:", error);
+
+                showStatus(
+                    "PDF download failed: " + error.message,
+                    "error"
                 );
 
             }
 
-            // Download PDF
-            doc.save("STUDYGEN_AI_Questions.pdf");
-
-            showStatus("Your PDF has been downloaded successfully!", "success");
-
-        } catch (error) {
-
-            console.error("PDF Download Error:", error);
-
-            showStatus("Unable to create PDF: " + error.message, "error");
-
-        }
-
-    });
-
-}
-
-
-
-
-    // ----------------------------------------
-    // 14. PRINT BUTTON
-    // ----------------------------------------
-
-    if (printBtn) {
-
-        printBtn.addEventListener("click", function () {
-
-            if (!generatedResult) {
-                showStatus("Generate questions first.", "error");
-                return;
-            }
-
-            const printWindow = window.open("", "_blank");
-
-            if (!printWindow) {
-                showStatus("Allow pop-ups to print your results.", "error");
-                return;
-            }
-
-            const safeContent = generatedResult.replace(
-                /[&<>"']/g,
-                function (character) {
-                    return {
-                        "&": "&amp;",
-                        "<": "&lt;",
-                        ">": "&gt;",
-                        '"': "&quot;",
-                        "'": "&#39;"
-                    }[character];
-                }
-            );
-
-            printWindow.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>STUDYGEN AI Results</title>
-                    <style>
-                        body {
-                            font-family: Arial, sans-serif;
-                            padding: 30px;
-                            line-height: 1.7;
-                        }
-
-                        pre {
-                            white-space: pre-wrap;
-                            overflow-wrap: break-word;
-                            font-family: Arial, sans-serif;
-                        }
-
-                        h1 {
-                            text-align: center;
-                        }
-                    </style>
-                </head>
-                <body>
-                    <h1>STUDYGEN AI</h1>
-                    <pre>${safeContent}</pre>
-                </body>
-                </html>
-            `);
-
-            printWindow.document.close();
-
-            printWindow.onload = function () {
-                printWindow.focus();
-                printWindow.print();
-            };
-
         });
 
     }
 
 
-    // ----------------------------------------
-    // 15. NEW GENERATION BUTTON
-    // ----------------------------------------
-
-    if (newGenerationBtn) {
-
-        newGenerationBtn.addEventListener("click", function () {
-
-            generatedResult = "";
-
-            if (resultContent) {
-                resultContent.textContent = "";
-            }
-
-            if (resultMeta) {
-                resultMeta.textContent = "";
-            }
-
-            if (sourceList) {
-                sourceList.innerHTML = "";
-            }
-
-            showSection("generatorSection");
-
-            showStatus("Ready to generate new questions.", "info");
-
-        });
-
-    }
-
-
-    // ----------------------------------------
-    // 16. INITIALIZE WEBSITE
-    // ----------------------------------------
-
-    updateExamOptions();
-
-    console.log("STUDYGEN AI JavaScript loaded successfully!");
-
-});
+    // ==========================================
+    // 15. PRINT BUTTON
+    // ======================================
