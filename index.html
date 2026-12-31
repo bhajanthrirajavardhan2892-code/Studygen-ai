@@ -2,391 +2,521 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STUDYGEN AI | Smart Exam Preparation</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#080d1b;--panel:#111a30;--panel2:#172440;--line:#263653;--purple:#7868f7;--blue:#4d9cff;--white:#f3f5ff;--muted:#94a3c2}
-body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--white);min-height:100vh}
-button,input,select{font:inherit}
-button{cursor:pointer}
-.app{display:flex;min-height:100vh}
-.sidebar{width:245px;flex-shrink:0;background:#0d1528;border-right:1px solid var(--line);padding:27px 17px;display:flex;flex-direction:column}
-.brand{display:flex;align-items:center;gap:11px;margin:0 7px 43px}
-.brand-icon{width:39px;height:39px;border-radius:12px;background:linear-gradient(135deg,#806bff,#438fff);display:grid;place-items:center;font-weight:900;font-size:23px}
-.brand-name{font-size:18px;font-weight:850;letter-spacing:.4px}
-.brand-sub{font-size:10px;color:var(--muted);margin-top:4px}
-.nav-label{font-size:10px;color:#71809e;letter-spacing:1.5px;margin:0 10px 12px}
-.nav-btn{width:100%;border:0;background:transparent;color:#aebbd5;text-align:left;padding:13px 14px;border-radius:10px;margin-bottom:7px;font-size:13px;display:flex;align-items:center;gap:12px}
-.nav-btn:hover,.nav-btn.active{background:#202b50;color:white}
-.nav-icon{width:19px;text-align:center;font-size:16px}
-.sidebar-bottom{margin-top:auto;padding:15px 9px;color:#7382a1;font-size:11px;line-height:1.7}
-.main-content{flex:1;min-width:0;padding:27px 34px 50px}
-.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:27px}
-.topbar-label{font-size:12px;color:var(--muted)}
-.topbar-pill{border:1px solid var(--line);border-radius:30px;padding:9px 13px;color:#c5d0e8;font-size:11px;background:#111b30}
-.page-section{display:block}
-.hidden{display:none!important}
-.hero{position:relative;overflow:hidden;min-height:300px;border:1px solid #354071;border-radius:20px;padding:37px 38px;background:radial-gradient(circle at 80% 45%,#3d347c 0,#20234f 24%,#141c3b 54%,#111a30 100%);display:flex;align-items:center;margin-bottom:22px}
-.hero-copy{position:relative;z-index:2;max-width:540px}
-.eyebrow{color:#a99cff;font-size:11px;letter-spacing:2px;font-weight:800;margin-bottom:15px}
-.hero h1{font-size:clamp(28px,4vw,43px);line-height:1.14;max-width:510px;margin-bottom:14px;letter-spacing:-1px}
-.hero p{font-size:13px;line-height:1.8;color:#b7c1df;max-width:440px;margin-bottom:23px}
-.primary{border:0;border-radius:9px;background:linear-gradient(110deg,#7868f7,#4c8fff);color:white;font-weight:750;padding:13px 19px;box-shadow:0 7px 24px #4c67df35}
-.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.secondary{border:1px solid #35496d;border-radius:9px;background:#1a2945;color:#e7edff;padding:11px 15px;font-weight:650}
-.secondary:hover{background:#263a61}
-.danger{background:#492838;color:#ffdce7;border:1px solid #704052;border-radius:9px;padding:11px 15px}
-.hero-art{position:absolute;right:6%;top:22px;width:270px;height:250px}
-.orb{position:absolute;width:155px;height:155px;left:54px;top:40px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d5d2ff,#8c79ff 27%,#5341c5 58%,#1a2462 78%);box-shadow:0 0 70px #8974ff80, inset -12px -16px 30px #19134c}
-.orb:after{content:"✦";position:absolute;left:65px;top:51px;color:white;font-size:34px;text-shadow:0 0 20px white}
-.floating-card{position:absolute;background:#182648eF;border:1px solid #6470b4;border-radius:11px;padding:10px 13px;font-size:11px;box-shadow:0 10px 30px #0005;white-space:nowrap}
-.floating-card strong{display:block;font-size:12px;margin-bottom:3px}
-.floating-card small{color:#aebce0}
-.float-one{top:10px;right:0}
-.float-two{left:0;bottom:28px}
-.float-three{right:0;bottom:5px}
-.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:25px 0 15px}
-.section-heading h2{font-size:18px}
-.section-heading p{font-size:11px;color:var(--muted);margin-top:5px}
-.exam-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.exam-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;text-align:left;padding:18px;color:white;min-height:108px;transition:.2s}
-.exam-card:hover,.exam-card.selected{border-color:#8175ff;background:#1a2545;transform:translateY(-2px)}
-.exam-symbol{font-size:22px;margin-bottom:12px}
-.exam-card strong{display:block;font-size:14px;margin-bottom:5px}
-.exam-card small{font-size:11px;color:var(--muted)}
-.arrow{float:right;color:#a99cff}
-.info-strip{margin-top:17px;border:1px solid #293957;border-radius:13px;background:#101b30;padding:16px 19px;display:flex;gap:15px;align-items:center}
-.info-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:10px;background:#29275a;color:#b9afff}
-.info-strip strong{font-size:12px}
-.info-strip p{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6}
-.form-card,.result-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:18px}
-.form-card h2,.result-card h2{font-size:19px;margin-bottom:7px}
-.description{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:22px}
-.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
-.field{margin-bottom:17px}
-.field label{display:block;color:#dce5fa;font-size:12px;font-weight:700;margin-bottom:8px}
-.field input[type=text],.field select,.field input[type=file]{width:100%;background:#0a1326;border:1px solid #344765;border-radius:8px;padding:12px;color:#f2f4ff;outline:none;font-size:12px}
-.field input:focus,.field select:focus{border-color:#8b7dff}
-.radio-line{display:flex;gap:22px;flex-wrap:wrap}
-.radio-line label{display:flex;align-items:center;gap:7px;font-weight:500}
-.help{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.6}
-.status{display:none;margin-top:15px;padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-.status.show{display:block}
-.status.info{background:#1c3155;color:#d5e5ff}
-.status.success{background:#153b32;color:#bdf5d8}
-.status.error{background:#4b2935;color:#ffd9e1}
-.result-actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
-.result-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:13px;color:#e5eaff;background:#0b1427;border:1px solid #283955;padding:20px;border-radius:10px;min-height:170px}
-.result-meta{color:var(--muted);font-size:11px;margin-top:8px}
-.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:900px){.hero-art{right:1%;opacity:.65}.hero-copy{max-width:65%}}
-@media(max-width:700px){.app{display:block}.sidebar{width:100%;padding:12px;display:block}.brand{margin:0 8px 13px}.nav-label,.sidebar-bottom{display:none}.nav-btn{display:inline-flex;width:auto;margin:0 3px 0 0;padding:10px;font-size:11px}.main-content{padding:17px}.hero{padding:26px 22px;min-height:270px}.hero-copy{max-width:100%}.hero-art{opacity:.18;right:-20px}.exam-cards{grid-template-columns:1fr}.field-grid{grid-template-columns:1fr}.topbar{margin-bottom:18px}.form-card,.result-card{padding:17px}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>STUDYGEN AI - Smart Exam Preparation</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #090b1a;
+            color: white;
+            min-height: 100vh;
+        }
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: #11132a;
+            padding: 25px 15px;
+            border-right: 1px solid #292b4b;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #a78bfa;
+            margin-bottom: 45px;
+            text-align: center;
+        }
+
+        .nav-btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 12px;
+            background: transparent;
+            border: none;
+            color: #c5c6d8;
+            text-align: left;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .nav-btn:hover,
+        .nav-btn.active {
+            background: #29204c;
+            color: #c4a7ff;
+        }
+
+        .main {
+            flex: 1;
+            padding: 35px;
+            overflow: hidden;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #24164d, #151a3e);
+            border: 1px solid #49377c;
+            border-radius: 22px;
+            padding: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .hero h1 {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: #c2bddc;
+            line-height: 1.6;
+        }
+
+        .orb {
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #d7b7ff, #8654e8, #33205f);
+            box-shadow: 0 0 55px #8654e8;
+            flex-shrink: 0;
+        }
+
+        .primary-btn {
+            background: linear-gradient(90deg, #8055e8, #a855f7);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 22px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .section-title {
+            font-size: 23px;
+            margin: 25px 0 18px;
+        }
+
+        .exam-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .exam-card {
+            background: #151831;
+            border: 1px solid #30345a;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+            text-align: left;
+        }
+
+        .exam-card:hover {
+            transform: translateY(-4px);
+            border-color: #a78bfa;
+        }
+
+        .exam-card h3 {
+            margin-bottom: 10px;
+            color: #c5a8ff;
+        }
+
+        .exam-card p {
+            color: #aaaec9;
+            font-size: 13px;
+        }
+
+        .panel {
+            background: #14172f;
+            border: 1px solid #30345a;
+            border-radius: 18px;
+            padding: 28px;
+            margin-bottom: 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 9px;
+            color: #c8c9df;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #393c63;
+            border-radius: 9px;
+            background: #0e1126;
+            color: white;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #a78bfa;
+        }
+
+        .upload-box {
+            margin-top: 20px;
+            padding: 25px;
+            border: 2px dashed #65509b;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .upload-box input {
+            margin-top: 15px;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #8be9a8;
+        }
+
+        .result-content {
+            background: #0b0e20;
+            border: 1px solid #30345a;
+            padding: 25px;
+            border-radius: 12px;
+            white-space: pre-wrap;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+            min-height: 180px;
+            color: #eeeeff;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .secondary-btn {
+            padding: 12px 20px;
+            border-radius: 9px;
+            border: 1px solid #65509b;
+            background: #20183c;
+            color: white;
+            cursor: pointer;
+        }
+
+        .secondary-btn:hover {
+            background: #38245f;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 800px) {
+            .sidebar {
+                width: 75px;
+                padding: 15px 7px;
+            }
+
+            .logo {
+                font-size: 12px;
+                margin-bottom: 25px;
+            }
+
+            .nav-btn {
+                font-size: 0;
+                text-align: center;
+                padding: 14px 3px;
+            }
+
+            .nav-btn span {
+                font-size: 19px;
+            }
+
+            .main {
+                padding: 17px;
+            }
+
+            .hero {
+                padding: 25px;
+            }
+
+            .hero h1 {
+                font-size: 25px;
+            }
+
+            .orb {
+                width: 75px;
+                height: 75px;
+            }
+
+            .exam-grid,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
+
 <body>
+
 <div class="app">
-<aside class="sidebar">
-  <div class="brand">
-    <div class="brand-icon">S</div>
-    <div><div class="brand-name">STUDYGEN AI</div><div class="brand-sub">Smart Exam Preparation</div></div>
-  </div>
-  <div class="nav-label">MENU</div>
-  <button class="nav-btn active" data-section="dashboardSection"><span class="nav-icon">⌂</span>Dashboard</button>
-  <button class="nav-btn" data-section="generatorSection"><span class="nav-icon">✧</span>Question Generator</button>
-  <button class="nav-btn" data-section="resultsSection"><span class="nav-icon">▤</span>My Results</button>
-  <div class="sidebar-bottom">Your AI-powered study companion.<br>Learn smarter. Prepare better.</div>
-</aside>
 
-<main class="main-content">
-<header class="topbar">
-  <div><div style="font-size:17px;font-weight:750">Dashboard</div><div class="topbar-label">Your personal AI study workspace</div></div>
-  <div class="topbar-pill">✦ AI POWERED</div>
-</header>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-<section id="dashboardSection" class="page-section">
-  <div class="hero">
-    <div class="hero-copy">
-      <div class="eyebrow">YOUR SMART STUDY COMPANION</div>
-      <h1>Prepare for exams the smarter way.</h1>
-      <p>Turn your study notes into important questions and clear answers. Upload your PDF and let AI help you prepare with confidence.</p>
-      <button class="primary" id="startBtn">Start Generating <span>→</span></button>
-    </div>
-    <div class="hero-art">
-      <div class="orb"></div>
-      <div class="floating-card float-one"><strong>✧ AI Questions</strong><small>Smart exam preparation</small></div>
-      <div class="floating-card float-two"><strong>▤ Study Notes</strong><small>Your PDF, simplified</small></div>
-      <div class="floating-card float-three"><strong>✓ Exam Ready</strong><small>Learn with confidence</small></div>
-    </div>
-  </div>
+        <div class="logo">STUDYGEN AI</div>
 
-  <div class="section-heading"><div><h2>Choose your exam</h2><p>Select a competitive exam to get started.</p></div></div>
-  <div class="exam-cards">
-    <button class="exam-card" data-exam="JEE Main"><div class="exam-symbol">⚛</div><strong>JEE Main <span class="arrow">↗</span></strong><small>Engineering entrance exam</small></button>
-    <button class="exam-card" data-exam="NEET"><div class="exam-symbol">⚕</div><strong>NEET <span class="arrow">↗</span></strong><small>Medical entrance exam</small></button>
-    <button class="exam-card" data-exam="GATE"><div class="exam-symbol">⌘</div><strong>GATE <span class="arrow">↗</span></strong><small>Graduate aptitude test</small></button>
-  </div>
-  <div class="info-strip"><div class="info-icon">✦</div><div><strong>Study smarter with STUDYGEN AI</strong><p>Upload notes, choose your question format, and generate structured answers for your exam preparation.</p></div></div>
-</section>
+        <button class="nav-btn active" data-section="dashboard">
+            <span>⌂</span> Dashboard
+        </button>
 
-<section id="generatorSection" class="page-section hidden">
-  <div class="form-card">
-    <h2>Question Generator</h2>
-    <p class="description">Choose your exam settings and upload your study notes to generate questions and answers.</p>
+        <button class="nav-btn" data-section="generator">
+            <span>✎</span> Question Generator
+        </button>
 
-    <div class="field">
-      <label>Exam category</label>
-      <div class="radio-line">
-        <label><input type="radio" name="examType" value="normal" checked> Normal Exam</label>
-        <label><input type="radio" name="examType" value="competitive"> Competitive Exam</label>
-      </div>
-    </div>
+        <button class="nav-btn" data-section="results">
+            <span>▤</span> My Results
+        </button>
 
-    <div class="field hidden" id="competitiveOptions">
-      <label for="competitiveExam">Select competitive exam</label>
-      <select id="competitiveExam"><option>JEE Main</option><option>NEET</option><option>GATE</option></select>
-    </div>
+    </aside>
 
-    <div class="field-grid">
-      <div class="field"><label for="subject">Subject</label><input id="subject" type="text" placeholder="Enter subject name"></div>
-      <div class="field"><label for="chapter">Chapter / Unit</label><input id="chapter" type="text" placeholder="Enter chapter or unit"></div>
-    </div>
+    <main class="main">
 
-    <div class="field">
-      <label for="notesFile">Upload PDF notes</label>
-      <input id="notesFile" type="file" accept=".pdf,application/pdf">
-      <div class="help" id="notesFileName">PDF only. Maximum file size: 10 MB.</div>
-    </div>
+        <!-- DASHBOARD -->
+        <section id="dashboardSection">
 
-    <div class="field-grid">
-      <div class="field"><label for="marks">Question marks</label>
-        <select id="marks"><option value="All Marks">All Marks</option><option value="2">2 Marks</option><option value="5">5 Marks</option><option value="10">10 Marks</option><option value="15">15 Marks</option></select>
-      </div>
-      <div class="field"><label for="questionType">Question type</label>
-        <select id="questionType"><option value="Both">Theory and MCQ</option><option value="Theory">Theory only</option><option value="MCQ">MCQ only</option></select>
-      </div>
-      <div class="field"><label for="questionCount">Number of questions</label>
-        <select id="questionCount"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
-      </div>
-      <div class="field"><label for="language">Answer language</label>
-        <select id="language"><option>Simple English</option><option>Telugu</option><option>Hindi</option></select>
-      </div>
-    </div>
+            <div class="hero">
 
-    <button class="primary" id="generateBtn">✧ Generate Questions</button>
-    <div id="statusMessage" class="status" role="status"></div>
-  </div>
-</section>
+                <div>
+                    <h1>Prepare for exams the smarter way.</h1>
 
-<section id="resultsSection" class="page-section hidden">
-  <div class="result-card">
-    <h2>My Results</h2>
-    <div class="result-meta" id="resultMeta">Your generated questions and answers will appear here.</div>
-    <div class="result-actions">
-      <button class="secondary" id="copyBtn">Copy Results</button>
-      <button class="secondary" id="downloadBtn">Download PDF</button>
-      <button class="secondary" id="printBtn">Print</button>
-      <button class="danger" id="newGenerationBtn">New Generation</button>
-    </div>
-    <div class="result-content" id="resultContent">No results generated yet. Start by uploading your notes.</div>
-  </div>
-</section>
-</main>
+                    <p>
+                        Upload your study notes and generate
+                        important exam questions and answers
+                        using artificial intelligence.
+                    </p>
+
+                    <button class="primary-btn" id="startBtn">
+                        Start Generating →
+                    </button>
+                </div>
+
+                <div class="orb"></div>
+
+            </div>
+
+            <h2 class="section-title">Competitive Exams</h2>
+
+            <div class="exam-grid">
+
+                <button class="exam-card" data-exam="JEE Main">
+                    <h3>JEE Main</h3>
+                    <p>Prepare for engineering entrance exams.</p>
+                </button>
+
+                <button class="exam-card" data-exam="NEET">
+                    <h3>NEET</h3>
+                    <p>Prepare for medical entrance exams.</p>
+                </button>
+
+                <button class="exam-card" data-exam="GATE">
+                    <h3>GATE</h3>
+                    <p>Prepare for postgraduate entrance exams.</p>
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- QUESTION GENERATOR -->
+        <section id="generatorSection" class="hidden">
+
+            <h1 class="section-title">AI Question Generator</h1>
+
+            <div class="panel">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label>Exam Category</label>
+
+                        <select id="competitiveExam">
+                            <option value="Normal Exam">Normal Exam</option>
+                            <option value="JEE Main">JEE Main</option>
+                            <option value="NEET">NEET</option>
+                            <option value="GATE">GATE</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Subject</label>
+
+                        <input
+                            type="text"
+                            id="subject"
+                            placeholder="Enter subject name">
+                    </div>
+
+                    <div>
+                        <label>Chapter</label>
+
+                        <input
+                            type="text"
+                            id="chapter"
+                            placeholder="Enter chapter name">
+                    </div>
+
+                    <div>
+                        <label>Marks</label>
+
+                        <select id="marks">
+                            <option value="All Marks">All Marks</option>
+                            <option value="2">2 Marks</option>
+                            <option value="5">5 Marks</option>
+                            <option value="10">10 Marks</option>
+                            <option value="15">15 Marks</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Question Type</label>
+
+                        <select id="questionType">
+                            <option value="Both">Both</option>
+                            <option value="Theory">Theory</option>
+                            <option value="MCQ">MCQ</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Number of Questions</label>
+
+                        <select id="questionCount">
+                            <option value="5">5 Questions</option>
+                            <option value="10" selected>10 Questions</option>
+                            <option value="15">15 Questions</option>
+                            <option value="20">20 Questions</option>
+                            <option value="30">30 Questions</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Answer Language</label>
+
+                        <select id="language">
+                            <option value="Simple English">Simple English</option>
+                            <option value="Telugu">Telugu</option>
+                            <option value="Hindi">Hindi</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="upload-box">
+
+                    <h3>Upload Your Study Notes</h3>
+
+                    <p style="color:#aaa;margin-top:10px;">
+                        Select your PDF study material.
+                    </p>
+
+                    <input
+                        type="file"
+                        id="notesFile"
+                        accept=".pdf,application/pdf">
+
+                    <p id="notesFileName" style="margin-top:12px;">
+                        No PDF selected
+                    </p>
+
+                </div>
+
+                <button class="primary-btn" id="generateBtn">
+                    Generate Questions
+                </button>
+
+                <p id="statusMessage" class="status"></p>
+
+            </div>
+
+        </section>
+
+        <!-- RESULTS -->
+        <section id="resultsSection" class="hidden">
+
+            <h1 class="section-title">Generated Questions</h1>
+
+            <div class="panel">
+
+                <p id="resultMeta" style="margin-bottom:18px;color:#bcb8d9;"></p>
+
+                <div id="resultContent" class="result-content">
+                    Your generated questions will appear here.
+                </div>
+
+                <br>
+
+                <div class="action-row">
+
+                    <button class="secondary-btn" id="copyBtn">
+                        Copy Questions
+                    </button>
+
+                    <button class="secondary-btn" id="downloadBtn">
+                        Download PDF
+                    </button>
+
+                    <button class="secondary-btn" id="printBtn">
+                        Print
+                    </button>
+
+                    <button class="primary-btn" id="newGenerationBtn">
+                        New Generation
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  "use strict";
+<!-- CONNECT JAVASCRIPT -->
+<script src="script.js"></script>
 
-  const $ = id => document.getElementById(id);
-  const state = { notesText: "", result: "", fileName: "" };
-
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  }
-
-  function status(message, type = "info") {
-    const el = $("statusMessage");
-    el.textContent = message;
-    el.className = "status show " + type;
-  }
-
-  function clearStatus() {
-    $("statusMessage").textContent = "";
-    $("statusMessage").className = "status";
-  }
-
-  function showSection(id) {
-    document.querySelectorAll(".page-section").forEach(s => s.classList.add("hidden"));
-    const section = $(id);
-    if (section) section.classList.remove("hidden");
-
-    document.querySelectorAll(".nav-btn").forEach(b => {
-      b.classList.toggle("active", b.dataset.section === id);
-    });
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.addEventListener("click", () => showSection(button.dataset.section));
-  });
-
-  $("startBtn").addEventListener("click", () => showSection("generatorSection"));
-
-  document.querySelectorAll(".exam-card").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelector('input[name="examType"][value="competitive"]').checked = true;
-      $("competitiveOptions").classList.remove("hidden");
-      $("competitiveExam").value = button.dataset.exam;
-      document.querySelectorAll(".exam-card").forEach(c => c.classList.remove("selected"));
-      button.classList.add("selected");
-      showSection("generatorSection");
-    });
-  });
-
-  document.querySelectorAll('input[name="examType"]').forEach(radio => {
-    radio.addEventListener("change", () => {
-      $("competitiveOptions").classList.toggle(
-        "hidden",
-        document.querySelector('input[name="examType"]:checked').value !== "competitive"
-      );
-    });
-  });
-
-  $("notesFile").addEventListener("change", async event => {
-    clearStatus();
-    state.notesText = "";
-    state.fileName = "";
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      status("Please select a PDF file.", "error");
-      event.target.value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      status("PDF must be smaller than 10 MB.", "error");
-      event.target.value = "";
-      return;
-    }
-    if (!window.pdfjsLib) {
-      status("PDF reader failed to load. Refresh the page and try again.", "error");
-      return;
-    }
-
-    try {
-      status("Reading PDF notes. Please wait...", "info");
-      const buffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-      let text = "";
-
-      for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
-        const page = await pdf.getPage(pageNo);
-        const content = await page.getTextContent();
-        text += "\n\n" + content.items.map(item => item.str).join(" ");
-      }
-
-      text = text.trim();
-      if (!text) throw new Error("No selectable text found in this PDF. It may be a scanned document.");
-
-      state.notesText = text.slice(0, 100000);
-      state.fileName = file.name;
-      $("notesFileName").textContent = file.name + " — " + pdf.numPages + " pages extracted.";
-      status("PDF uploaded and text extracted successfully.", "success");
-    } catch (error) {
-      console.error(error);
-      status(error.message || "Unable to read PDF.", "error");
-    }
-  });
-
-  function cleanText(text) {
-    return String(text || "")
-      .replace(/```[\s\S]*?```/g, match => match.replace(/```[a-z]*\n?/i, "").replace(/```$/, ""))
-      .replace(/^#{1,6}\s*/gm, "")
-      .replace(/\*\*(.*?)\*\*/g, "$1")
-      .replace(/\*(.*?)\*/g, "$1")
-      .replace(/__(.*?)__/g, "$1")
-      .replace(/^\s*[-*_]{3,}\s*$/gm, "")
-      .trim();
-  }
-
-  function getSettings() {
-    const examType = document.querySelector('input[name="examType"]:checked').value;
-    return {
-      examType,
-      exam: examType === "competitive" ? $("competitiveExam").value : "Normal Exam",
-      subject: $("subject").value.trim(),
-      chapter: $("chapter").value.trim(),
-      marks: $("marks").value,
-      questionType: $("questionType").value,
-      questionCount: $("questionCount").value,
-      language: $("language").value
-    };
-  }
-
-  $("generateBtn").addEventListener("click", async () => {
-    clearStatus();
-    const settings = getSettings();
-
-    if (!settings.subject) {
-      status("Enter your subject name.", "error");
-      $("subject").focus();
-      return;
-    }
-    if (!settings.chapter) {
-      status("Enter your chapter or unit.", "error");
-      $("chapter").focus();
-      return;
-    }
-    if (!state.notesText) {
-      status("Upload a readable PDF before generating questions.", "error");
-      return;
-    }
-
-    const button = $("generateBtn");
-    button.disabled = true;
-    button.innerHTML = '<span class="spinner"></span>Generating questions...';
-    status("AI is preparing your questions and answers...", "info");
-
-    try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settings, notesText: state.notesText })
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Generation failed. Please try again.");
-      }
-
-      state.result = cleanText(data.result);
-      if (!state.result) throw new Error("AI returned an empty result.");
-
-      $("resultContent").textContent = state.result;
-      $("resultMeta").textContent =
-        settings.subject + " | " + settings.chapter + " | " +
-        settings.questionCount + " questions | " + settings.language;
-
-      status("Questions generated successfully.", "success");
-      showSection("resultsSection");
-    } catch (error) {
-      console.error("Generation error:", error);
-      status(error.message || "Unable to generate questions.", "error");
-    } finally {
-      button.disabled = false;
-      button.textContent = "✧ Generate Questions";
-    }
-  });
-
-  $("copyBtn").addEventListener("click", async () => {
-    if (!state.result) return alert("Generate questions first.");
-    try {
-      await navigator.clipboard.writeText(state.result);
-      $("copyBt
+</body>
+</html>
