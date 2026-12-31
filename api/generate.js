@@ -1,50 +1,52 @@
 
-/* =========================================
-   STUDYGEN AI - BACKEND
-   Mistral AI Integration
-   Vercel Node.js 26
-========================================= */
+// =============================================
+// STUDYGEN AI - BACKEND
+// MISTRAL AI INTEGRATION
+// VERCEL NODE.JS 26
+// =============================================
 
 export default async function handler(req, res) {
-  // 1. Allow POST requests only
+  // Only POST requests are allowed
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "Method not allowed. Use POST."
+      error: "Method not allowed."
     });
   }
 
   try {
-    // 2. Read Mistral API key
+    // 1. Get Mistral API key
     const apiKey = process.env.MISTRAL_API_KEY;
 
     if (!apiKey) {
       console.error("MISTRAL_API_KEY is missing.");
 
       return res.status(500).json({
-        error: "Mistral API configuration is missing."
+        error: "Mistral API key is not configured."
       });
     }
 
-    // 3. Read frontend request data
+    // 2. Read frontend request
+    const { settings, notesText } = req.body || {};
+
+    // 3. Validate request
+    if (!settings || typeof settings !== "object") {
+      return res.status(400).json({
+        error: "Question settings are missing."
+      });
+    }
+
     const {
-      notesText,
       subject,
       chapter = "",
-      examType = "Normal Theory Exam",
+      examType = "normal",
       competitiveExam = "",
       marks = "All Marks",
       questionType = "Both",
-      questionCount = "10",
+      questionCount = 10,
       answerLanguage = "Simple English"
-    } = req.body || {};
+    } = settings;
 
-    // 4. Validate input
-    if (!notesText || typeof notesText !== "string") {
-      return res.status(400).json({
-        error: "Please provide valid study notes."
-      });
-    }
-
+    // 4. Validate subject
     if (!subject || typeof subject !== "string" ||
         !subject.trim()) {
       return res.status(400).json({
@@ -52,52 +54,94 @@ export default async function handler(req, res) {
       });
     }
 
-    if (notesText.length > 100000) {
+    // 5. Validate PDF text
+    if (!notesText || typeof notesText !== "string") {
       return res.status(400).json({
-        error: "Notes are too large. Maximum 100,000 characters."
+        error: "Please upload valid study notes."
       });
     }
 
-    // 5. Prepare AI prompt
+    if (notesText.length > 100000) {
+      return res.status(400).json({
+        error: "Study notes exceed the allowed text limit."
+      });
+    }
+
+    // 6. Validate question count
+    const count = Number(questionCount);
+
+    if (!Number.isInteger(count) || count < 1 || count > 30) {
+      return res.status(400).json({
+        error: "Question count must be between 1 and 30."
+      });
+    }
+
+    // 7. Prepare exam information
+    const examName =
+      examType === "competitive"
+        ? competitiveExam || "Competitive Exam"
+        : "Normal Theory Exam";
+
+    // 8. Prepare Mistral prompt
     const prompt = `
 You are STUDYGEN AI, an expert university
 exam preparation assistant.
 
-Generate important examination questions and
-answers using the uploaded study notes.
+Your task is to analyze the student's uploaded
+study notes and generate useful examination
+questions with answers.
 
-SUBJECT: ${subject}
-CHAPTER: ${chapter}
-EXAM TYPE: ${examType}
-COMPETITIVE EXAM: ${competitiveExam}
-MARKS: ${marks}
-QUESTION TYPE: ${questionType}
-NUMBER OF QUESTIONS: ${questionCount}
-ANSWER LANGUAGE: ${answerLanguage}
+STUDENT SETTINGS:
 
-IMPORTANT INSTRUCTIONS:
+Subject: ${subject}
+Chapter / Topic: ${chapter || "All chapters"}
+Exam Type: ${examName}
+Marks: ${marks}
+Question Type: ${questionType}
+Number of Questions: ${count}
+Answer Language: ${answerLanguage}
 
-1. Use the supplied notes as the main source.
-2. Generate relevant and important exam questions.
-3. Provide accurate answers.
-4. Use clear headings and numbering.
-5. Use simple language when requested.
-6. Include definitions, explanations and examples
-   where appropriate.
-7. For long answers, provide sufficient detail.
-8. Avoid unnecessary repetition.
-9. Do not invent syllabus topics that are not
-   supported by the supplied notes.
-10. Organize questions according to marks.
+INSTRUCTIONS:
+
+1. Carefully analyze the uploaded study notes.
+2. Generate questions based primarily on the
+   information in the supplied notes.
+3. Generate exactly ${count} questions where
+   the available material supports them.
+4. Follow the selected question type.
+5. Follow the selected marks category.
+6. Provide accurate and understandable answers.
+7. Use simple language when Simple English is
+   selected.
+8. For long-answer questions, provide enough
+   explanation, important points and examples.
+9. Include formulas and step-by-step solutions
+   when relevant to the subject.
+10. Avoid repeating the same question.
+11. Do not invent topics or claim unsupported
+    information comes from the uploaded notes.
+12. Organize the output using clear headings
+    and question numbering.
+
+QUESTION TYPE:
+
+If Theory is selected, generate theory questions.
+
+If MCQ is selected, generate multiple-choice
+questions with four options and the correct answer.
+
+If Both is selected, include both theory
+questions and MCQs.
 
 UPLOADED STUDY NOTES:
 
 ${notesText}
 
-Generate the questions and answers now.
+Now generate the examination questions
+and detailed answers.
 `;
 
-    // 6. Send request to Mistral AI
+    // 9. Call Mistral AI
     const mistralResponse = await fetch(
       "https://api.mistral.ai/v1/chat/completions",
       {
@@ -131,12 +175,12 @@ Generate the questions and answers now.
       }
     );
 
-    // 7. Handle Mistral API errors
+    // 10. Check Mistral response
     if (!mistralResponse.ok) {
       const errorText = await mistralResponse.text();
 
       console.error(
-        "Mistral API Error:",
+        "MISTRAL API ERROR:",
         mistralResponse.status,
         errorText
       );
@@ -144,38 +188,37 @@ Generate the questions and answers now.
       return res.status(502).json({
         error: "Mistral AI request failed.",
         details:
-          `Mistral returned status ${mistralResponse.status}.`
+          `Mistral API returned HTTP ${mistralResponse.status}.`
       });
     }
 
-    // 8. Read AI response
-    const resultData = await mistralResponse.json();
+    // 11. Read generated content
+    const mistralData = await mistralResponse.json();
 
     const result =
-      resultData?.choices?.[0]?.message?.content;
+      mistralData?.choices?.[0]?.message?.content;
 
-    if (!result) {
+    if (!result || typeof result !== "string") {
       console.error(
-        "Invalid Mistral response:",
-        resultData
+        "Empty or invalid Mistral response."
       );
 
       return res.status(502).json({
-        error: "Mistral returned an empty response."
+        error: "Mistral AI returned an empty response."
       });
     }
 
-    // 9. Return generated questions to frontend
+    // 12. Send result to frontend
     return res.status(200).json({
       success: true,
-      result: result
+      result: result,
+      sources: []
     });
 
   } catch (error) {
-
-    // 10. Handle unexpected errors
+    // 13. Handle unexpected errors
     console.error(
-      "STUDYGEN AI Backend Error:",
+      "STUDYGEN AI BACKEND ERROR:",
       error
     );
 
