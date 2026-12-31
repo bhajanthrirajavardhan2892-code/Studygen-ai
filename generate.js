@@ -7,11 +7,11 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.MISTRAL_API_KEY;
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "Gemini API key is missing. Add GEMINI_API_KEY in Vercel."
+        error: "Mistral API key is missing. Add MISTRAL_API_KEY in Vercel."
       });
     }
 
@@ -29,17 +29,14 @@ module.exports = async (req, res) => {
 
     if (!notesText || !subject) {
       return res.status(400).json({
-        error: "Please provide study notes and subject."
+        error: "Please upload notes and enter the subject."
       });
     }
 
-    const model =
-      process.env.GEMINI_MODEL || "gemini-2.5-flash";
-
     const prompt = `
-You are STUDYGEN AI, an educational question-generation assistant.
+You are STUDYGEN AI, an educational assistant.
 
-Analyze the following student study notes carefully.
+Carefully analyse the student's uploaded study notes.
 
 SUBJECT: ${subject}
 CHAPTER: ${chapter || "All chapters"}
@@ -47,49 +44,54 @@ EXAM TYPE: ${examType || "Normal Theory Exam"}
 COMPETITIVE EXAM: ${competitiveExam || "Not applicable"}
 MARKS: ${marks || "All Marks"}
 QUESTION TYPE: ${questionType || "Both"}
-NUMBER OF QUESTIONS: ${questionCount || 10}
+QUESTION COUNT: ${questionCount || 10}
 ANSWER LANGUAGE: ${answerLanguage || "Simple English"}
 
-TASKS:
-1. Identify important concepts from the uploaded notes.
-2. Generate exactly the requested number of useful questions.
-3. Include theory questions and MCQs according to the selected type.
-4. Provide correct, clear answers.
-5. Organize questions according to marks when All Marks is selected.
-6. For MCQs, provide four options and identify the correct answer.
-7. Use simple language appropriate for students.
-8. Do not invent information that is not supported by the notes.
-9. If information is insufficient, clearly mention it.
+YOUR TASK:
 
-Use the selected answer language.
+1. Analyse all the provided study notes.
+2. Identify important topics, definitions and concepts.
+3. Generate exactly the requested number of questions.
+4. Include theory questions and MCQs according to the selection.
+5. Organise questions by marks if All Marks is selected.
+6. For MCQs, provide four options and the correct answer.
+7. Give clear and understandable answers.
+8. Use the requested answer language.
+9. Do not invent facts that are not supported by the notes.
+10. If the notes do not contain enough information, mention it.
 
-UPLOADED STUDY NOTES:
+IMPORTANT:
+Do not claim that you analysed previous examination papers.
+Analyse only the uploaded study notes.
+Do not guarantee that generated questions will appear in an exam.
+
+UPLOADED NOTES:
+
 ${notesText.slice(0, 100000)}
 `;
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      "https://api.mistral.ai/v1/chat/completions",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
+          "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          contents: [
+          model: "mistral-small-latest",
+          messages: [
             {
-              parts: [{ text: prompt }]
+              role: "system",
+              content: "You are STUDYGEN AI, an accurate educational question-generation assistant."
+            },
+            {
+              role: "user",
+              content: prompt
             }
           ],
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 8192
-          },
-          tools: [
-            {
-              google_search: {}
-            }
-          ]
+          temperature: 0.3,
+          max_tokens: 8000
         })
       }
     );
@@ -98,45 +100,33 @@ ${notesText.slice(0, 100000)}
 
     if (!response.ok) {
       return res.status(response.status).json({
-        error: "Gemini API request failed.",
-        details: data.error?.message || "Unknown API error"
+        error: "Mistral API request failed.",
+        details: data.message ||
+          data.error?.message ||
+          "Please check your API key and account limits."
       });
     }
 
     const generatedText =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("\n");
+      data.choices?.[0]?.message?.content;
 
     if (!generatedText) {
       return res.status(500).json({
-        error: "No questions were generated. Please try again."
+        error: "The AI did not generate questions. Please try again."
       });
     }
-
-    const groundingChunks =
-      data.candidates?.[0]?.groundingMetadata
-        ?.groundingChunks || [];
-
-    const sources = groundingChunks
-      .map(chunk => chunk.web)
-      .filter(source => source?.uri)
-      .map(source => ({
-        title: source.title || "Web source",
-        url: source.uri
-      }));
 
     return res.status(200).json({
       success: true,
       result: generatedText,
-      sources
+      sources: []
     });
 
   } catch (error) {
     console.error("STUDYGEN AI error:", error);
 
     return res.status(500).json({
-      error: "Something went wrong while generating questions.",
+      error: "Something went wrong.",
       details: error.message
     });
   }
