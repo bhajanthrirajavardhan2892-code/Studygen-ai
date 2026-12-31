@@ -1,211 +1,126 @@
 
 module.exports = async function handler(req, res) {
 
-    // Only allow POST requests
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+
+    function send(status, data) {
+        return res.status(status).json(data);
+    }
+
+    // Health check
+    if (req.method === "GET") {
+        return send(200, {
+            success: true,
+            message: "STUDYGEN AI backend is working.",
+            endpoint: "/api/generate"
+        });
+    }
+
     if (req.method !== "POST") {
-
-        res.setHeader("Allow", "POST");
-
-        return res.status(405).json({
+        res.setHeader("Allow", "GET, POST");
+        return send(405, {
             success: false,
             error: "Only POST requests are allowed."
         });
-
     }
 
     try {
 
-        // Get Gemini API key from Vercel
         const apiKey = process.env.GEMINI_API_KEY;
 
         if (!apiKey) {
-
-            return res.status(500).json({
+            return send(500, {
                 success: false,
-                error: "Gemini API key is missing. Add GEMINI_API_KEY in Vercel Environment Variables."
+                error: "GEMINI_API_KEY is missing in Vercel Environment Variables."
             });
-
         }
 
-        // Get frontend data
         const body = req.body || {};
 
         const settings = body.settings || {};
-
         const notesText = body.notesText;
 
-        // Validate PDF text
-        if (
-            typeof notesText !== "string" ||
-            notesText.trim().length === 0
-        ) {
-
-            return res.status(400).json({
+        if (typeof notesText !== "string" || !notesText.trim()) {
+            return send(400, {
                 success: false,
-                error: "No PDF notes received. Upload your study PDF again."
+                error: "No PDF notes received. Upload your PDF again."
             });
-
         }
 
-        // Validate subject and chapter
-        if (
-            !settings.subject ||
-            !settings.chapter
-        ) {
-
-            return res.status(400).json({
+        if (!settings.subject || !settings.chapter) {
+            return send(400, {
                 success: false,
                 error: "Subject and chapter are required."
             });
-
         }
 
-        // Validate settings
-        const allowedMarks = [
-            "All Marks",
-            "2",
-            "5",
-            "10",
-            "15"
-        ];
+        if (notesText.length > 100000) {
+            return send(413, {
+                success: false,
+                error: "The extracted notes are too large. Please use a smaller PDF."
+            });
+        }
 
-        const allowedTypes = [
-            "Both",
-            "Theory",
-            "MCQ"
-        ];
+        const allowedMarks = ["All Marks", "2", "5", "10", "15"];
+        const allowedTypes = ["Both", "Theory", "MCQ"];
+        const allowedLanguages = ["Simple English", "Telugu", "Hindi"];
+        const allowedCounts = ["5", "10", "15", "20", "30"];
 
-        const allowedLanguages = [
-            "Simple English",
-            "Telugu",
-            "Hindi"
-        ];
-
-        const allowedCounts = [
-            "5",
-            "10",
-            "15",
-            "20",
-            "30"
-        ];
-
-        const marks = allowedMarks.includes(
-            String(settings.marks)
-        )
+        const marks = allowedMarks.includes(String(settings.marks))
             ? String(settings.marks)
             : "All Marks";
 
-        const questionType = allowedTypes.includes(
-            settings.questionType
-        )
+        const questionType = allowedTypes.includes(settings.questionType)
             ? settings.questionType
             : "Both";
 
-        const language = allowedLanguages.includes(
-            settings.language
-        )
+        const language = allowedLanguages.includes(settings.language)
             ? settings.language
             : "Simple English";
 
-        const count = allowedCounts.includes(
-            String(settings.questionCount)
-        )
+        const count = allowedCounts.includes(String(settings.questionCount))
             ? String(settings.questionCount)
             : "10";
 
         const subject = String(settings.subject).slice(0, 150);
-
         const chapter = String(settings.chapter).slice(0, 200);
+        const exam = String(settings.exam || "Normal Exam").slice(0, 100);
 
-        const exam = String(
-            settings.exam || "Normal Exam"
-        ).slice(0, 100);
-
-        // Build AI prompt
         const prompt = `
 You are STUDYGEN AI, an expert exam preparation tutor.
 
-Your task is to prepare exam questions and complete answers
-using only the study notes supplied below.
+Generate exactly ${count} questions and complete answers.
 
 EXAM: ${exam}
-
 SUBJECT: ${subject}
-
 CHAPTER: ${chapter}
-
 MARKS: ${marks}
-
 QUESTION TYPE: ${questionType}
+LANGUAGE: ${language}
 
-NUMBER OF QUESTIONS: ${count}
+INSTRUCTIONS:
 
-ANSWER LANGUAGE: ${language}
-
-IMPORTANT INSTRUCTIONS:
-
-1. Generate exactly ${count} questions.
-
-2. Use the supplied study notes as the main source.
-
-3. Do not invent syllabus topics or unsupported facts.
-
-4. Cover the important topics in the selected chapter.
-
-5. Follow the selected marks and question type.
-
-6. For theory questions, provide clear and complete answers.
-
-7. For 2-mark questions, provide short and accurate answers.
-
-8. For 5-mark questions, provide explanations with important points.
-
-9. For 10-mark and 15-mark questions, provide detailed,
-   exam-ready answers with definitions, headings, explanations,
-   examples, formulas and conclusions where relevant.
-
-10. For MCQs, provide four options, the correct answer
-    and a short explanation.
-
-11. For numerical problems, show the formula, substitution,
-    calculation and final answer.
-
-12. Use simple and understandable ${language}.
-
-13. Do not repeat questions.
-
-14. If the supplied notes do not contain enough information
-    to answer a question, do not invent an answer.
-
-15. Use clean plain text.
-
-16. Do not use Markdown asterisks, hashtags or decorative symbols.
-
-17. Use clear labels such as:
-
-QUESTION 1:
-ANSWER:
-
-QUESTION 2:
-ANSWER:
-
-For MCQs use:
-
-OPTIONS:
-A.
-B.
-C.
-D.
-
-CORRECT ANSWER:
-EXPLANATION:
+1. Use the supplied notes as the main source.
+2. Do not invent syllabus topics.
+3. Cover important topics.
+4. Give complete and exam-ready answers.
+5. For 2-mark questions, give short answers.
+6. For 5-mark questions, give clear explanations.
+7. For 10-mark and 15-mark questions, provide detailed answers.
+8. Include definitions, headings, examples and formulas where relevant.
+9. For MCQs, provide four options and the correct answer.
+10. For numerical problems, show formula, substitution and calculation.
+11. Use simple ${language}.
+12. Avoid repeated questions.
+13. Do not use Markdown asterisks or hashtags.
+14. Use plain text with clear question and answer labels.
 
 STUDY NOTES:
 
-${notesText.slice(0, 100000)}
+${notesText}
 `;
 
-        // Gemini model
         const model = "gemini-3.5-flash-lite";
 
         const apiURL =
@@ -213,7 +128,6 @@ ${notesText.slice(0, 100000)}
             model +
             ":generateContent";
 
-        // Create timeout controller
         const controller = new AbortController();
 
         const timeout = setTimeout(function () {
@@ -221,152 +135,102 @@ ${notesText.slice(0, 100000)}
         }, 55000);
 
         let googleResponse;
+        let rawResponse;
 
         try {
 
             googleResponse = await fetch(apiURL, {
-
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json",
                     "x-goog-api-key": apiKey
                 },
-
                 body: JSON.stringify({
-
-                    contents: [
-                        {
-                            role: "user",
-
-                            parts: [
-                                {
-                                    text: prompt
-                                }
-                            ]
-                        }
-                    ],
-
+                    contents: [{
+                        role: "user",
+                        parts: [{
+                            text: prompt
+                        }]
+                    }],
                     generationConfig: {
                         temperature: 0.4,
                         topP: 0.9,
                         maxOutputTokens: 8192
                     }
-
                 }),
-
                 signal: controller.signal
-
             });
+
+            rawResponse = await googleResponse.text();
 
         } finally {
-
             clearTimeout(timeout);
-
         }
 
-        // Read Gemini response
-        const responseData = await googleResponse.json().catch(function () {
-            return {};
-        });
+        let googleData;
 
-        // Handle Gemini API errors
+        try {
+            googleData = JSON.parse(rawResponse);
+        } catch (error) {
+            console.error("Invalid Gemini response:", rawResponse);
+
+            return send(502, {
+                success: false,
+                error: "Gemini returned an invalid response. Please check the API request."
+            });
+        }
+
         if (!googleResponse.ok) {
 
-            console.error(
-                "Gemini API error:",
-                responseData
-            );
+            console.error("Gemini API error:", googleData);
 
-            return res.status(502).json({
-
+            return send(502, {
                 success: false,
-
-                error:
-                    responseData.error &&
-                    responseData.error.message
-                        ? responseData.error.message
-                        : "Gemini API request failed. Check your model access, API key and quota."
-
+                error: googleData.error?.message ||
+                    "Gemini API request failed. Check your API key and quota."
             });
-
         }
 
-        // Extract generated text
-        const result = (responseData.candidates || [])
-
+        const result = (googleData.candidates || [])
             .flatMap(function (candidate) {
-
-                return candidate.content &&
-                    candidate.content.parts
-                    ? candidate.content.parts
-                    : [];
-
+                return candidate.content?.parts || [];
             })
-
             .map(function (part) {
                 return part.text || "";
             })
-
             .join("\n")
-
             .trim();
 
-        // Check generated result
         if (!result) {
 
-            console.error(
-                "Gemini returned no text:",
-                responseData
-            );
+            const finishReason =
+                googleData.candidates?.[0]?.finishReason || "Unknown";
 
-            return res.status(502).json({
-
+            return send(502, {
                 success: false,
-
-                error: "Gemini returned an empty response. Try reducing the number of questions or uploading a smaller PDF."
-
+                error: "Gemini returned no text. Finish reason: " + finishReason
             });
-
         }
 
-        // Send result to frontend
-        return res.status(200).json({
-
+        return send(200, {
             success: true,
-
             result: result
-
         });
 
     } catch (error) {
 
-        console.error(
-            "STUDYGEN AI backend error:",
-            error
-        );
+        console.error("STUDYGEN backend error:", error);
 
         if (error.name === "AbortError") {
-
-            return res.status(504).json({
-
+            return send(504, {
                 success: false,
-
-                error: "AI request timed out. Please try a smaller PDF or fewer questions."
-
+                error: "Gemini request timed out. Try a smaller PDF."
             });
-
         }
 
-        return res.status(500).json({
-
+        return send(500, {
             success: false,
-
-            error: error.message ||
-                "Internal server error. Please try again."
-
+            error: error.message || "Unknown backend error."
         });
-
     }
-
 };
