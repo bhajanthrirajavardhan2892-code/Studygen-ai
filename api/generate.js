@@ -1,211 +1,221 @@
 
 export default async function handler(req, res) {
 
-  // Allow POST only
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed."
-    });
-  }
-
-  try {
-
-    // 1. Get API key
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      console.error("GEMINI_API_KEY is missing.");
-
-      return res.status(500).json({
-        error: "Gemini API key is missing. Check Vercel Environment Variables."
-      });
+    // Allow only POST requests
+    if (req.method !== "POST") {
+        return res.status(405).json({
+            success: false,
+            error: "Method not allowed. Use POST."
+        });
     }
 
-    // 2. Get frontend data
-    const { settings, notesText } = req.body || {};
+    try {
 
-    if (!settings || typeof settings !== "object") {
-      return res.status(400).json({
-        error: "Question settings are missing."
-      });
-    }
+        // Get Gemini API key from Vercel
+        const apiKey = process.env.GEMINI_API_KEY;
 
-    const subject = settings.subject?.trim();
+        if (!apiKey) {
+            return res.status(500).json({
+                success: false,
+                error: "GEMINI_API_KEY is missing in Vercel environment variables."
+            });
+        }
 
-    if (!subject) {
-      return res.status(400).json({
-        error: "Please enter your subject."
-      });
-    }
+        // Get frontend data
+        const { settings, notesText } = req.body || {};
 
-    if (!notesText || typeof notesText !== "string") {
-      return res.status(400).json({
-        error: "Please upload valid PDF notes."
-      });
-    }
+        if (!settings || !notesText) {
+            return res.status(400).json({
+                success: false,
+                error: "Settings or PDF notes are missing."
+            });
+        }
 
-    if (notesText.length > 100000) {
-      return res.status(400).json({
-        error: "PDF text is too large. Upload a shorter PDF."
-      });
-    }
+        // Validate subject
+        if (!settings.subject || !settings.subject.trim()) {
+            return res.status(400).json({
+                success: false,
+                error: "Please enter a subject name."
+            });
+        }
 
-    // 3. Read settings
-    const chapter = settings.chapter || "All Chapters";
+        // Validate notes
+        if (typeof notesText !== "string" || notesText.length > 100000) {
+            return res.status(400).json({
+                success: false,
+                error: "PDF text is invalid or exceeds the 100000 character limit."
+            });
+        }
 
-    const examType =
-      settings.examType === "competitive"
-        ? settings.competitiveExam || "Competitive Exam"
-        : "Normal Theory Exam";
+        // Read settings
+        const subject = settings.subject;
+        const chapter = settings.chapter || "All Chapters";
+        const examType = settings.examType || "normal";
+        const competitiveExam = settings.competitiveExam || "";
+        const marks = settings.marks || "All Marks";
+        const questionType = settings.questionType || "Both";
+        const questionCount = Math.min(
+            30,
+            Math.max(1, Number(settings.questionCount) || 10)
+        );
+        const language = settings.language || "Simple English";
 
-    const marks = settings.marks || "All Marks";
+        // Create AI prompt
+        const prompt = `
+You are STUDYGEN AI, an expert university exam preparation assistant.
 
-    const questionType =
-      settings.questionType || "Both";
+Your task is to generate accurate exam questions and detailed answers
+using ONLY the uploaded study notes provided below.
 
-    const questionCount =
-      Number(settings.questionCount) || 10;
+EXAM DETAILS:
 
-    const language =
-      settings.language ||
-      settings.answerLanguage ||
-      "Simple English";
+Subject: ${subject}
+Chapter / Unit: ${chapter}
+Exam Type: ${examType}
+Competitive Exam: ${competitiveExam}
+Marks: ${marks}
+Question Type: ${questionType}
+Number of Questions: ${questionCount}
+Answer Language: ${language}
 
-    if (
-      !Number.isInteger(questionCount) ||
-      questionCount < 1 ||
-      questionCount > 30
-    ) {
-      return res.status(400).json({
-        error: "Question count must be between 1 and 30."
-      });
-    }
+IMPORTANT INSTRUCTIONS:
 
-    // 4. Create prompt
-    const prompt = `
-You are STUDYGEN AI, an expert exam preparation assistant.
+1. Read the uploaded notes carefully.
+2. Generate questions only from the provided notes.
+3. Do not invent topics or facts outside the notes.
+4. Cover the important concepts.
+5. Avoid repeating questions.
+6. Give clear and correct answers.
+7. Use simple language.
+8. For long-answer questions, provide sufficient explanation.
+9. Include definitions, examples, formulas and steps wherever needed.
+10. For numerical problems, show step-by-step solutions.
+11. For MCQs, provide four options and clearly identify the correct answer.
+12. Organize questions according to marks.
+13. If the requested information is not present in the notes, do not invent it.
 
-Analyze the student's uploaded study notes.
+OUTPUT FORMAT:
 
-SUBJECT: ${subject}
-CHAPTER: ${chapter}
-EXAM TYPE: ${examType}
-MARKS: ${marks}
-QUESTION TYPE: ${questionType}
-QUESTION COUNT: ${questionCount}
-ANSWER LANGUAGE: ${language}
+STUDYGEN AI - GENERATED QUESTIONS AND ANSWERS
 
-INSTRUCTIONS:
+Subject: ${subject}
+Chapter: ${chapter}
 
-1. Generate questions based primarily on the uploaded notes.
-2. Follow the selected marks category.
-3. Generate up to ${questionCount} useful questions.
-4. Avoid repeated questions.
-5. Provide answers for every question.
-6. Use simple and easy-to-understand language.
-7. For long answers, provide detailed explanations.
-8. Include formulas and solved examples when relevant.
-9. For MCQs, provide four options and the correct answer.
-10. Do not invent information that is not supported by the notes.
-11. Organize questions with proper headings and numbering.
+SECTION A - SHORT ANSWER QUESTIONS
+
+Generate suitable short questions if the selected marks require them.
+Give each question followed by its answer.
+
+SECTION B - LONG ANSWER QUESTIONS
+
+Generate suitable long questions if the selected marks require them.
+Provide detailed, exam-ready answers with headings and examples.
+
+SECTION C - MULTIPLE CHOICE QUESTIONS
+
+If MCQs are selected, provide four options and the correct answer.
+
+FINAL INSTRUCTION:
+
+Generate ${questionCount} questions in total.
+Follow the selected marks and question type.
+Write all answers in ${language}.
 
 UPLOADED STUDY NOTES:
 
 ${notesText}
-
-Generate the examination questions and answers now.
 `;
 
-    // 5. Call Google Gemini API
-    const model =
-      process.env.GEMINI_MODEL || "gemini-2.5-flash";
+        // Use Gemini Interactions API
+        const model = "gemini-3.5-flash-lite";
 
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-
-        body: JSON.stringify({
-          contents: [
+        const response = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
             {
-              role: "user",
-              parts: [
-                {
-                  text: prompt
-                }
-              ]
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey
+                },
+
+                body: JSON.stringify({
+                    model: model,
+                    input: prompt,
+                    generation_config: {
+                        max_output_tokens: 12000,
+                        thinking_level: "medium"
+                    },
+                    store: false
+                })
             }
-          ],
+        );
 
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 8192
-          }
-        })
-      }
-    );
+        // Read Gemini response
+        const data = await response.json();
 
-    // 6. Read Gemini response
-    const geminiData = await geminiResponse.json();
+        // Handle Gemini API errors
+        if (!response.ok) {
 
-    // 7. Handle API errors
-    if (!geminiResponse.ok) {
+            console.error("Gemini API Error:", data);
 
-      console.error(
-        "GEMINI API ERROR:",
-        geminiResponse.status,
-        geminiData
-      );
+            return res.status(502).json({
+                success: false,
+                error: "Gemini API request failed.",
+                details: data.error?.message ||
+                    `Gemini returned HTTP ${response.status}.`
+            });
 
-      return res.status(502).json({
-        error: "Gemini API request failed.",
-        details:
-          geminiData.error?.message ||
-          `Gemini returned HTTP ${geminiResponse.status}.`
-      });
+        }
+
+        // Extract generated text from interaction steps
+        const result = (data.steps || [])
+            .filter(step => step.type === "model_output")
+            .flatMap(step => step.content || [])
+            .filter(item => item.type === "text")
+            .map(item => item.text || "")
+            .join("\n");
+
+        // Check generated result
+        if (!result.trim()) {
+
+            console.error("Empty Gemini response:", data);
+
+            return res.status(502).json({
+                success: false,
+                error: "Gemini returned an empty response.",
+                details: `Interaction status: ${data.status || "unknown"}`
+            });
+
+        }
+
+        // Send result to frontend
+        return res.status(200).json({
+
+            success: true,
+
+            result: result,
+
+            sources: [
+                "Uploaded PDF Notes"
+            ]
+
+        });
+
+    } catch (error) {
+
+        console.error("Backend Error:", error);
+
+        return res.status(500).json({
+
+            success: false,
+
+            error: "Backend execution failed.",
+
+            details: error.message
+
+        });
+
     }
 
-    // 8. Extract generated text
-    const result =
-      geminiData.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("");
-
-    if (!result) {
-      console.error(
-        "Gemini returned no generated text:",
-        geminiData
-      );
-
-      return res.status(502).json({
-        error: "Gemini returned an empty response.",
-        details: "Check the model response or generation limits."
-      });
-    }
-
-    // 9. Return successful result
-    return res.status(200).json({
-      success: true,
-      result: result,
-      sources: []
-    });
-
-  } catch (error) {
-
-    console.error(
-      "STUDYGEN BACKEND ERROR:",
-      error
-    );
-
-    return res.status(500).json({
-      error: "Backend execution failed.",
-      details: error.message
-    });
-
-  }
 }
