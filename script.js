@@ -1,480 +1,659 @@
 
-// =============================================
-// STUDYGEN AI - FRONTEND
-// GOOGLE GEMINI API INTEGRATION
-// =============================================
+"use strict";
 
-// Configure PDF.js
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-}
+// ============================================
+// STUDYGEN AI - FRONTEND JAVASCRIPT
+// Google Gemini API + PDF.js
+// ============================================
 
-// Page sections
-const sections = {
-  dashboard: document.getElementById("dashboardSection"),
-  generator: document.getElementById("generatorSection"),
-  results: document.getElementById("resultsSection")
-};
+document.addEventListener("DOMContentLoaded", function () {
 
-const pageTitle = document.getElementById("pageTitle");
-const statusMessage = document.getElementById("statusMessage");
+    // ----------------------------------------
+    // 1. GET HTML ELEMENTS
+    // ----------------------------------------
 
-let latestResult = "";
-let latestSources = [];
+    const subjectInput = document.getElementById("subject");
+    const chapterInput = document.getElementById("chapter");
+    const notesFileInput = document.getElementById("notesFile");
 
-// =============================================
-// NAVIGATION
-// =============================================
+    const marksSelect = document.getElementById("marks");
+    const questionTypeSelect = document.getElementById("questionType");
+    const questionCountSelect = document.getElementById("questionCount");
+    const languageSelect = document.getElementById("language");
 
-function showSection(name) {
-  Object.entries(sections).forEach(([key, element]) => {
-    element.classList.toggle("hidden", key !== name);
-  });
+    const generateBtn = document.getElementById("generateBtn");
+    const statusMessage = document.getElementById("statusMessage");
 
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.section === name
-    );
-  });
+    const resultMeta = document.getElementById("resultMeta");
+    const resultContent = document.getElementById("resultContent");
+    const sourceList = document.getElementById("sourceList");
 
-  const titles = {
-    dashboard: "Dashboard",
-    generator: "Question Generator",
-    results: "Generated Results"
-  };
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const printBtn = document.getElementById("printBtn");
+    const newGenerationBtn = document.getElementById("newGenerationBtn");
 
-  pageTitle.textContent = titles[name] || "Dashboard";
+    const notesFileName = document.getElementById("notesFileName");
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
-}
+    let generatedResult = "";
+    let uploadedFile = null;
 
-document.querySelectorAll(".nav-btn").forEach(button => {
-  button.addEventListener("click", () => {
-    showSection(button.dataset.section);
-  });
-});
 
-document.getElementById("startBtn").addEventListener("click", () => {
-  showSection("generator");
-});
+    // ----------------------------------------
+    // 2. CHECK REQUIRED ELEMENTS
+    // ----------------------------------------
 
-// =============================================
-// EXAM TYPE
-// =============================================
-
-function updateExamOptions() {
-  const selected = document.querySelector(
-    'input[name="examType"]:checked'
-  );
-
-  const competitiveOptions =
-    document.getElementById("competitiveOptions");
-
-  competitiveOptions.classList.toggle(
-    "hidden",
-    !selected || selected.value !== "competitive"
-  );
-}
-
-document.querySelectorAll('input[name="examType"]').forEach(input => {
-  input.addEventListener("change", updateExamOptions);
-});
-
-document.querySelectorAll(".exam-card").forEach(card => {
-  card.addEventListener("click", () => {
-    const exam = card.dataset.exam;
-
-    const radio = document.querySelector(
-      `input[name="examType"][value="${exam}"]`
-    );
-
-    if (radio) {
-      radio.checked = true;
+    if (!generateBtn) {
+        console.error("Generate button not found. Check generateBtn ID.");
     }
 
-    updateExamOptions();
-    showSection("generator");
-  });
-});
+    function showStatus(message, type = "info") {
 
-// =============================================
-// STATUS MESSAGE
-// =============================================
+        if (!statusMessage) return;
 
-function setStatus(message, isError = false) {
-  statusMessage.textContent = message;
-  statusMessage.classList.toggle("error", isError);
-}
+        statusMessage.textContent = message;
 
-// =============================================
-// PDF UPLOAD
-// =============================================
+        statusMessage.className = "status-message";
 
-document.getElementById("notesFile").addEventListener("change", event => {
-  const file = event.target.files[0];
+        if (type === "error") {
+            statusMessage.classList.add("error");
+        }
 
-  document.getElementById("notesFileName").textContent =
-    file ? file.name : "No file selected";
+        if (type === "success") {
+            statusMessage.classList.add("success");
+        }
 
-  setStatus("");
-});
-
-// =============================================
-// EXTRACT PDF TEXT
-// =============================================
-
-async function extractPDFText(file) {
-  if (!file) {
-    throw new Error("Please upload your study notes PDF.");
-  }
-
-  if (
-    file.type !== "application/pdf" &&
-    !file.name.toLowerCase().endsWith(".pdf")
-  ) {
-    throw new Error("Please select a PDF file.");
-  }
-
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error("PDF size must be below 10 MB.");
-  }
-
-  if (!window.pdfjsLib) {
-    throw new Error("PDF reader failed to load. Refresh the page.");
-  }
-
-  const pdf = await pdfjsLib.getDocument({
-    data: new Uint8Array(await file.arrayBuffer())
-  }).promise;
-
-  let extractedText = "";
-
-  for (
-    let pageNumber = 1;
-    pageNumber <= pdf.numPages;
-    pageNumber++
-  ) {
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-
-    const pageText = content.items
-      .map(item => item.str)
-      .join(" ");
-
-    extractedText +=
-      `\n\nPAGE ${pageNumber}\n${pageText}`;
-
-    if (extractedText.length > 100000) {
-      throw new Error(
-        "PDF text exceeds 100,000 characters. Upload shorter notes."
-      );
+        if (type === "info") {
+            statusMessage.classList.add("info");
+        }
     }
-  }
 
-  if (!extractedText.trim()) {
-    throw new Error(
-      "No selectable text found. Scanned PDFs need OCR."
-    );
-  }
 
-  return extractedText;
-}
+    // ----------------------------------------
+    // 3. NAVIGATION BUTTONS
+    // ----------------------------------------
 
-// =============================================
-// GET USER SETTINGS
-// =============================================
+    function showSection(sectionName) {
 
-function getSettings() {
-  const selectedExam = document.querySelector(
-    'input[name="examType"]:checked'
-  );
+        const sections = document.querySelectorAll(
+            "[data-section-content]"
+        );
 
-  return {
-    examType: selectedExam ? selectedExam.value : "normal",
+        sections.forEach(function (section) {
+            section.classList.add("hidden");
+        });
 
-    competitiveExam:
-      document.getElementById("competitiveExam").value,
+        const target = document.getElementById(sectionName);
 
-    subject:
-      document.getElementById("subject").value.trim(),
+        if (target) {
+            target.classList.remove("hidden");
+        } else {
+            console.warn("Section not found:", sectionName);
+        }
 
-    chapter:
-      document.getElementById("chapter").value.trim(),
+        document.querySelectorAll("[data-section]").forEach(function (button) {
+            button.classList.remove("active");
 
-    marks:
-      document.getElementById("marks").value,
-
-    questionType:
-      document.getElementById("questionType").value,
-
-    questionCount:
-      Number(document.getElementById("questionCount").value),
-
-    language:
-      document.getElementById("language").value
-  };
-}
-
-// =============================================
-// DISPLAY SOURCES
-// =============================================
-
-function displaySources(sources) {
-  const sourceList = document.getElementById("sourceList");
-
-  sourceList.replaceChildren();
-
-  if (!sources || sources.length === 0) {
-    return;
-  }
-
-  const heading = document.createElement("h3");
-  heading.textContent = "Web Sources Used";
-
-  sourceList.appendChild(heading);
-
-  sources.forEach(source => {
-    try {
-      const url = new URL(source.uri);
-
-      if (
-        url.protocol !== "https:" &&
-        url.protocol !== "http:"
-      ) {
-        return;
-      }
-
-      const link = document.createElement("a");
-
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = source.title || url.hostname;
-
-      sourceList.appendChild(link);
-
-    } catch (error) {
-      console.warn("Invalid source URL:", error);
+            if (button.dataset.section === sectionName) {
+                button.classList.add("active");
+            }
+        });
     }
-  });
-}
 
-// =============================================
-// DISPLAY GENERATED QUESTIONS
-// =============================================
+    document.querySelectorAll("[data-section]").forEach(function (button) {
 
-function displayResult(result, sources, settings) {
-  latestResult = result;
-  latestSources = sources || [];
+        button.addEventListener("click", function () {
 
-  const examName =
-    settings.examType === "normal"
-      ? "Normal Theory Exam"
-      : settings.competitiveExam;
+            const sectionName = button.dataset.section;
 
-  document.getElementById("resultMeta").textContent =
-    `${settings.subject} | ${examName} | ${settings.marks} | ${settings.questionType} | ${settings.language}`;
+            if (sectionName) {
+                showSection(sectionName);
+            }
 
-  // textContent prevents generated content from being treated as HTML.
-  document.getElementById("resultContent").textContent = result;
+        });
 
-  displaySources(latestSources);
-
-  showSection("results");
-}
-
-// =============================================
-// GENERATE QUESTIONS USING GEMINI
-// =============================================
-
-async function generateQuestions() {
-  const button = document.getElementById("generateBtn");
-
-  if (button.disabled) {
-    return;
-  }
-
-  const settings = getSettings();
-
-  if (!settings.subject) {
-    setStatus("Please enter the subject name.", true);
-    return;
-  }
-
-  const file = document.getElementById("notesFile").files[0];
-
-  if (!file) {
-    setStatus("Please upload your study notes PDF.", true);
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Analyzing Notes...";
-
-  try {
-    setStatus("Reading your PDF notes...");
-
-    const notesText = await extractPDFText(file);
-
-    setStatus("Connecting to Google Gemini AI...");
-
-    const response = await fetch("/api/generate", {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({
-        settings: settings,
-        notesText: notesText
-      })
     });
 
-    const data = await response.json();
 
-    if (!response.ok) {
-  throw new Error(
-    data.details ||
-    data.error ||
-    `Request failed: HTTP ${response.status}`
-  );
-    }`
-      );
+    // ----------------------------------------
+    // 4. DASHBOARD START BUTTON
+    // ----------------------------------------
+
+    const startBtn = document.getElementById("startBtn");
+
+    if (startBtn) {
+        startBtn.addEventListener("click", function () {
+            showSection("generatorSection");
+        });
     }
 
-    if (!data.result) {
-      throw new Error("Gemini did not return any questions.");
-    }
 
-    setStatus("Questions generated successfully!");
+    // ----------------------------------------
+    // 5. EXAM CATEGORY BUTTONS
+    // ----------------------------------------
 
-    displayResult(
-      data.result,
-      data.sources || [],
-      settings
+    document.querySelectorAll(".exam-card").forEach(function (card) {
+
+        card.addEventListener("click", function () {
+
+            showSection("generatorSection");
+
+            const examName = card.dataset.exam;
+
+            if (examName && subjectInput) {
+                subjectInput.value = examName;
+            }
+
+        });
+
+    });
+
+
+    // ----------------------------------------
+    // 6. EXAM TYPE OPTIONS
+    // ----------------------------------------
+
+    const examTypeInputs = document.querySelectorAll(
+        'input[name="examType"]'
     );
 
-  } catch (error) {
-    console.error("STUDYGEN AI ERROR:", error);
-
-    setStatus(
-      error.message || "Something went wrong.",
-      true
+    const competitiveOptions = document.getElementById(
+        "competitiveOptions"
     );
 
-  } finally {
-    button.disabled = false;
-    button.textContent = "✦ Generate Questions";
-  }
-}
+    function updateExamOptions() {
 
-document.getElementById("generateBtn").addEventListener(
-  "click",
-  generateQuestions
-);
+        const selected = document.querySelector(
+            'input[name="examType"]:checked'
+        );
 
-// =============================================
-// COPY QUESTIONS
-// =============================================
+        if (!selected || !competitiveOptions) return;
 
-document.getElementById("copyBtn").addEventListener(
-  "click",
-  async () => {
-    if (!latestResult) {
-      return;
+        if (selected.value === "competitive") {
+            competitiveOptions.classList.remove("hidden");
+        } else {
+            competitiveOptions.classList.add("hidden");
+        }
+
     }
 
-    try {
-      await navigator.clipboard.writeText(latestResult);
+    examTypeInputs.forEach(function (input) {
+        input.addEventListener("change", updateExamOptions);
+    });
 
-      const button = document.getElementById("copyBtn");
+    updateExamOptions();
 
-      button.textContent = "Copied!";
 
-      setTimeout(() => {
-        button.textContent = "Copy";
-      }, 1800);
+    // ----------------------------------------
+    // 7. PDF FILE UPLOAD
+    // ----------------------------------------
 
-    } catch (error) {
-      alert("Copy is unavailable in this browser.");
+    if (notesFileInput) {
+
+        notesFileInput.addEventListener("change", function () {
+
+            uploadedFile = notesFileInput.files[0] || null;
+
+            if (!uploadedFile) {
+                if (notesFileName) {
+                    notesFileName.textContent = "No file selected";
+                }
+                return;
+            }
+
+            if (uploadedFile.type !== "application/pdf") {
+
+                showStatus("Please upload a PDF file only.", "error");
+
+                notesFileInput.value = "";
+                uploadedFile = null;
+
+                if (notesFileName) {
+                    notesFileName.textContent = "No file selected";
+                }
+
+                return;
+            }
+
+            if (uploadedFile.size > 10 * 1024 * 1024) {
+
+                showStatus("PDF size must be less than 10 MB.", "error");
+
+                notesFileInput.value = "";
+                uploadedFile = null;
+
+                return;
+            }
+
+            if (notesFileName) {
+                notesFileName.textContent = uploadedFile.name;
+            }
+
+            showStatus("PDF uploaded successfully.", "success");
+
+        });
+
     }
-  }
-);
 
-// =============================================
-// DOWNLOAD QUESTIONS
-// =============================================
 
-document.getElementById("downloadBtn").addEventListener(
-  "click",
-  () => {
-    if (!latestResult) {
-      return;
+    // ----------------------------------------
+    // 8. EXTRACT TEXT FROM PDF
+    // ----------------------------------------
+
+    async function extractPDFText(file) {
+
+        if (!window.pdfjsLib) {
+            throw new Error(
+                "PDF.js is not loaded. Check your PDF.js script link in index.html."
+            );
+        }
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        const arrayBuffer = await file.arrayBuffer();
+
+        const pdf = await pdfjsLib.getDocument({
+            data: new Uint8Array(arrayBuffer)
+        }).promise;
+
+        let extractedText = "";
+
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+
+            const page = await pdf.getPage(pageNumber);
+
+            const textContent = await page.getTextContent();
+
+            const pageText = textContent.items
+                .map(function (item) {
+                    return item.str;
+                })
+                .join(" ");
+
+            extractedText += pageText + "\n";
+
+            if (extractedText.length > 120000) {
+                extractedText = extractedText.substring(0, 120000);
+                break;
+            }
+
+        }
+
+        if (!extractedText.trim()) {
+            throw new Error(
+                "No readable text found in this PDF. Try a text-based PDF."
+            );
+        }
+
+        return extractedText;
+
     }
 
-    const sourceText = latestSources
-      .map(source => `${source.title || "Source"}: ${source.uri}`)
-      .join("\n");
 
-    const content =
-      latestResult +
-      (sourceText ? "\n\nWEB SOURCES\n" + sourceText : "");
+    // ----------------------------------------
+    // 9. GET USER SETTINGS
+    // ----------------------------------------
 
-    const blob = new Blob(
-      [content],
-      { type: "text/plain;charset=utf-8" }
-    );
+    function getSettings() {
 
-    const url = URL.createObjectURL(blob);
+        const examType = document.querySelector(
+            'input[name="examType"]:checked'
+        );
 
-    const link = document.createElement("a");
+        const competitiveExam = document.getElementById(
+            "competitiveExam"
+        );
 
-    link.href = url;
-    link.download = "STUDYGEN-AI-Questions.txt";
+        return {
 
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+            examType: examType ? examType.value : "normal",
 
-    URL.revokeObjectURL(url);
-  }
-);
+            competitiveExam: competitiveExam
+                ? competitiveExam.value
+                : "",
 
-// =============================================
-// SAVE AS PDF
-// =============================================
+            subject: subjectInput ? subjectInput.value.trim() : "",
 
-document.getElementById("printBtn").addEventListener(
-  "click",
-  () => {
-    if (latestResult) {
-      window.print();
+            chapter: chapterInput ? chapterInput.value.trim() : "",
+
+            marks: marksSelect ? marksSelect.value : "All Marks",
+
+            questionType: questionTypeSelect
+                ? questionTypeSelect.value
+                : "Both",
+
+            questionCount: questionCountSelect
+                ? Number(questionCountSelect.value)
+                : 10,
+
+            language: languageSelect
+                ? languageSelect.value
+                : "Simple English"
+
+        };
+
     }
-  }
-);
 
-// =============================================
-// NEW GENERATION
-// =============================================
 
-document.getElementById("newGenerationBtn").addEventListener(
-  "click",
-  () => {
-    showSection("generator");
-  }
-);
+    // ----------------------------------------
+    // 10. GENERATE QUESTIONS USING BACKEND
+    // ----------------------------------------
 
-// =============================================
-// INITIALIZE WEBSITE
-// =============================================
+    if (generateBtn) {
 
-updateExamOptions();
-showSection("dashboard");
+        generateBtn.addEventListener("click", async function () {
 
-console.log("STUDYGEN AI - Gemini frontend loaded.");
+            try {
+
+                const settings = getSettings();
+
+                if (!settings.subject) {
+                    showStatus("Please enter your subject name.", "error");
+                    return;
+                }
+
+                if (!uploadedFile) {
+                    showStatus("Please upload your PDF notes.", "error");
+                    return;
+                }
+
+                generateBtn.disabled = true;
+                generateBtn.textContent = "Generating...";
+
+                showStatus("Reading your PDF notes...", "info");
+
+                const notesText = await extractPDFText(uploadedFile);
+
+                showStatus("Generating questions using Gemini AI...", "info");
+
+                const response = await fetch("/api/generate", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        settings: settings,
+                        notesText: notesText
+                    })
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.details ||
+                        data.error ||
+                        "Failed to generate questions."
+                    );
+
+                }
+
+                if (!data.result) {
+                    throw new Error("Gemini returned an empty response.");
+                }
+
+                generatedResult = data.result;
+
+                displayResults(data);
+
+                showStatus("Questions generated successfully!", "success");
+
+                showSection("resultsSection");
+
+            } catch (error) {
+
+                console.error("Generation error:", error);
+
+                showStatus(error.message, "error");
+
+            } finally {
+
+                generateBtn.disabled = false;
+                generateBtn.textContent = "Generate Questions";
+
+            }
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // 11. DISPLAY GENERATED RESULTS
+    // ----------------------------------------
+
+    function displayResults(data) {
+
+        if (resultMeta) {
+
+            resultMeta.textContent =
+                "Subject: " + getSettings().subject +
+                " | Questions: " + getSettings().questionCount;
+
+        }
+
+        if (resultContent) {
+
+            resultContent.textContent = data.result;
+
+        }
+
+        if (sourceList) {
+
+            sourceList.innerHTML = "";
+
+            if (Array.isArray(data.sources)) {
+
+                data.sources.forEach(function (source) {
+
+                    const li = document.createElement("li");
+
+                    li.textContent = source;
+
+                    sourceList.appendChild(li);
+
+                });
+
+            }
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // 12. COPY BUTTON
+    // ----------------------------------------
+
+    if (copyBtn) {
+
+        copyBtn.addEventListener("click", async function () {
+
+            if (!generatedResult) {
+                showStatus("Generate questions first.", "error");
+                return;
+            }
+
+            try {
+
+                await navigator.clipboard.writeText(generatedResult);
+
+                showStatus("Results copied successfully!", "success");
+
+            } catch (error) {
+
+                console.error("Copy error:", error);
+
+                showStatus(
+                    "Copy failed. Open the website using HTTPS and try again.",
+                    "error"
+                );
+
+            }
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // 13. DOWNLOAD BUTTON
+    // ----------------------------------------
+
+    if (downloadBtn) {
+
+        downloadBtn.addEventListener("click", function () {
+
+            if (!generatedResult) {
+                showStatus("Generate questions first.", "error");
+                return;
+            }
+
+            const blob = new Blob(
+                [generatedResult],
+                { type: "text/plain;charset=utf-8" }
+            );
+
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "STUDYGEN_AI_Questions.txt";
+
+            document.body.appendChild(link);
+
+            link.click();
+
+            document.body.removeChild(link);
+
+            URL.revokeObjectURL(url);
+
+            showStatus("File downloaded successfully!", "success");
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // 14. PRINT BUTTON
+    // ----------------------------------------
+
+    if (printBtn) {
+
+        printBtn.addEventListener("click", function () {
+
+            if (!generatedResult) {
+                showStatus("Generate questions first.", "error");
+                return;
+            }
+
+            const printWindow = window.open("", "_blank");
+
+            if (!printWindow) {
+                showStatus("Allow pop-ups to print your results.", "error");
+                return;
+            }
+
+            const safeContent = generatedResult.replace(
+                /[&<>"']/g,
+                function (character) {
+                    return {
+                        "&": "&amp;",
+                        "<": "&lt;",
+                        ">": "&gt;",
+                        '"': "&quot;",
+                        "'": "&#39;"
+                    }[character];
+                }
+            );
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>STUDYGEN AI Results</title>
+                    <style>
+                        body {
+                            font-family: Arial, sans-serif;
+                            padding: 30px;
+                            line-height: 1.7;
+                        }
+
+                        pre {
+                            white-space: pre-wrap;
+                            overflow-wrap: break-word;
+                            font-family: Arial, sans-serif;
+                        }
+
+                        h1 {
+                            text-align: center;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1>STUDYGEN AI</h1>
+                    <pre>${safeContent}</pre>
+                </body>
+                </html>
+            `);
+
+            printWindow.document.close();
+
+            printWindow.onload = function () {
+                printWindow.focus();
+                printWindow.print();
+            };
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // 15. NEW GENERATION BUTTON
+    // ----------------------------------------
+
+    if (newGenerationBtn) {
+
+        newGenerationBtn.addEventListener("click", function () {
+
+            generatedResult = "";
+
+            if (resultContent) {
+                resultContent.textContent = "";
+            }
+
+            if (resultMeta) {
+                resultMeta.textContent = "";
+            }
+
+            if (sourceList) {
+                sourceList.innerHTML = "";
+            }
+
+            showSection("generatorSection");
+
+            showStatus("Ready to generate new questions.", "info");
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // 16. INITIALIZE WEBSITE
+    // ----------------------------------------
+
+    updateExamOptions();
+
+    console.log("STUDYGEN AI JavaScript loaded successfully!");
+
+});
