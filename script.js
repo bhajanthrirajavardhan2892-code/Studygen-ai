@@ -554,138 +554,79 @@
 // DOWNLOAD PDF - FIXED VERSION
 // =============================================
 
-downloadBtn.addEventListener("click", async function () {
+
+    downloadBtn.addEventListener("click", function () {
 
     if (!generatedResult || !generatedResult.trim()) {
-        showResultMessage("Please generate questions before downloading the PDF.");
+        showResultMessage("Generate questions before downloading.");
         return;
     }
 
-    if (typeof window.html2pdf !== "function") {
-        showResultMessage("PDF library not loaded. Please refresh the page.");
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        showResultMessage("Allow pop-ups in your browser to download the PDF.");
         return;
     }
 
-    const originalText = downloadBtn.textContent;
+    const safeText = generatedResult.replace(/[&<>"]/g, function (char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;"
+        }[char];
+    });
 
-    try {
-
-        downloadBtn.disabled = true;
-        downloadBtn.textContent = "Creating PDF...";
-
-        // Create PDF container
-        const pdfContainer = document.createElement("div");
-
-        pdfContainer.style.width = "794px";
-        pdfContainer.style.padding = "40px";
-        pdfContainer.style.boxSizing = "border-box";
-        pdfContainer.style.backgroundColor = "#ffffff";
-        pdfContainer.style.color = "#111111";
-        pdfContainer.style.fontFamily = "Arial, sans-serif";
-        pdfContainer.style.fontSize = "12pt";
-        pdfContainer.style.lineHeight = "1.6";
-        pdfContainer.style.position = "fixed";
-        pdfContainer.style.top = "0";
-        pdfContainer.style.left = "0";
-        pdfContainer.style.zIndex = "999999";
-
-        // PDF title
-        const heading = document.createElement("h1");
-
-        heading.textContent = "STUDYGEN AI - Generated Questions and Answers";
-
-        heading.style.textAlign = "center";
-        heading.style.fontSize = "20px";
-        heading.style.color = "#4338ca";
-        heading.style.marginBottom = "20px";
-
-        pdfContainer.appendChild(heading);
-
-        // Add exam details
-        const details = document.createElement("p");
-
-        details.textContent =
-            resultMeta.textContent || "Generated Exam Preparation Material";
-
-        details.style.fontSize = "11px";
-        details.style.color = "#444444";
-        details.style.marginBottom = "25px";
-
-        pdfContainer.appendChild(details);
-
-        // Add actual generated content
-        const content = document.createElement("div");
-
-        content.textContent = generatedResult;
-
-        content.style.whiteSpace = "pre-wrap";
-        content.style.overflowWrap = "break-word";
-        content.style.fontSize = "12pt";
-        content.style.lineHeight = "1.7";
-        content.style.color = "#111111";
-        content.style.backgroundColor = "#ffffff";
-
-        pdfContainer.appendChild(content);
-
-        // Add container to page before PDF conversion
-        document.body.appendChild(pdfContainer);
-
-        // Wait for browser layout
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        // Generate PDF
-        await window.html2pdf()
-            .set({
-                margin: 10,
-
-                filename: "STUDYGEN_AI_Questions_and_Answers.pdf",
-
-                image: {
-                    type: "jpeg",
-                    quality: 0.98
-                },
-
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: "#ffffff",
-                    logging: false
-                },
-
-                jsPDF: {
-                    unit: "mm",
-                    format: "a4",
-                    orientation: "portrait"
-                },
-
-                pagebreak: {
-                    mode: ["css", "legacy"]
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>STUDYGEN AI Questions and Answers</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    color: #111;
+                    background: white;
+                    padding: 35px;
+                    line-height: 1.7;
                 }
 
-            })
-            .from(pdfContainer)
-            .save();
+                h1 {
+                    text-align: center;
+                    color: #4338ca;
+                    font-size: 22px;
+                }
 
-        showResultMessage("PDF downloaded successfully.");
+                pre {
+                    white-space: pre-wrap;
+                    overflow-wrap: break-word;
+                    font-family: Arial, sans-serif;
+                    font-size: 12pt;
+                }
 
-        // Remove temporary PDF container
-        pdfContainer.remove();
+                @page {
+                    size: A4;
+                    margin: 20mm;
+                }
+            </style>
+        </head>
+        <body>
+            <h1>STUDYGEN AI</h1>
+            <h3>Generated Questions and Answers</h3>
+            <pre>${safeText}</pre>
+        </body>
+        </html>
+    `);
 
-    } catch (error) {
+    printWindow.document.close();
 
-        console.error("PDF Download Error:", error);
+    printWindow.onload = function () {
+        printWindow.focus();
+        printWindow.print();
+    };
 
-        showResultMessage(
-            "PDF download failed: " + error.message
-        );
-
-    } finally {
-
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = originalText;
-
-    }
-
+    showResultMessage("Choose Save as PDF in the print window.");
 });
 
         // PRINT BUTTON
