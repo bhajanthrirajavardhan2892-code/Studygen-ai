@@ -1,347 +1,187 @@
 
-// =====================================
-// STUDYGEN AI - FRONTEND JAVASCRIPT
-// Mistral AI Backend Integration
-// =====================================
+/* =========================================
+   STUDYGEN AI - BACKEND
+   Mistral AI Integration
+   Vercel Node.js 26
+========================================= */
 
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-}
-
-// Existing page sections
-const sections = {
-  dashboard: document.getElementById("dashboardSection"),
-  generator: document.getElementById("generatorSection"),
-  results: document.getElementById("resultsSection")
-};
-
-// Find fields using common IDs or names
-function findField(ids, names) {
-  for (const id of ids) {
-    const element = document.getElementById(id);
-    if (element) return element;
-  }
-
-  for (const name of names) {
-    const element = document.querySelector(
-      `[name="${name}"]`
-    );
-    if (element) return element;
-  }
-
-  return null;
-}
-
-const notesFile = document.getElementById("notesFile");
-
-const subjectField = findField(
-  ["subject", "subjectInput", "subjectName"],
-  ["subject"]
-);
-
-const chapterField = findField(
-  ["chapter", "chapterInput", "topic"],
-  ["chapter", "topic"]
-);
-
-const examTypeField = findField(
-  ["examType", "examTypeSelect"],
-  ["examType"]
-);
-
-const competitiveExamField = findField(
-  ["competitiveExam", "competitiveExamSelect"],
-  ["competitiveExam"]
-);
-
-const marksField = findField(
-  ["marks", "marksSelect"],
-  ["marks"]
-);
-
-const questionTypeField = findField(
-  ["questionType", "questionTypeSelect"],
-  ["questionType"]
-);
-
-const questionCountField = findField(
-  ["questionCount", "numberOfQuestions"],
-  ["questionCount"]
-);
-
-const languageField = findField(
-  ["answerLanguage", "language"],
-  ["answerLanguage"]
-);
-
-// Find the generate button
-const generateButton =
-  document.getElementById("generateBtn") ||
-  document.getElementById("generateButton") ||
-  [...document.querySelectorAll("button")].find(
-    button =>
-      button.textContent.toLowerCase().includes("generate questions")
-  );
-
-// Find or create a status message
-function getStatusElement() {
-  let status = document.getElementById("generationStatus");
-
-  if (!status) {
-    status = document.createElement("p");
-    status.id = "generationStatus";
-
-    if (generateButton) {
-      generateButton.insertAdjacentElement("afterend", status);
-    }
-  }
-
-  return status;
-}
-
-function showStatus(message, isError = false) {
-  const status = getStatusElement();
-
-  status.textContent = message;
-  status.style.color = isError ? "#ff8295" : "#65d6a5";
-  status.style.marginTop = "15px";
-}
-
-// Extract text from uploaded PDF
-async function extractPDFText(file) {
-  if (!window.pdfjsLib) {
-    throw new Error(
-      "PDF reader is unavailable. Please reload the website."
-    );
-  }
-
-  const buffer = await file.arrayBuffer();
-
-  const pdf = await pdfjsLib.getDocument({
-    data: new Uint8Array(buffer)
-  }).promise;
-
-  let extractedText = "";
-
-  for (let pageNumber = 1;
-       pageNumber <= pdf.numPages;
-       pageNumber++) {
-
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-
-    const pageText = content.items
-      .map(item => item.str)
-      .join(" ");
-
-    extractedText +=
-      `\n\nPAGE ${pageNumber}\n${pageText}`;
-  }
-
-  if (!extractedText.trim()) {
-    throw new Error(
-      "No selectable text found in this PDF. Scanned PDFs need OCR."
-    );
-  }
-
-  return extractedText;
-}
-
-// Display generated questions
-function displayResults(text) {
-  let resultsSection =
-    document.getElementById("resultsSection");
-
-  if (!resultsSection) {
-    resultsSection = document.createElement("section");
-    resultsSection.id = "resultsSection";
-    resultsSection.style.padding = "20px";
-
-    document.querySelector("main")?.appendChild(
-      resultsSection
-    );
-
-    if (!resultsSection.parentElement) {
-      document.body.appendChild(resultsSection);
-    }
-  }
-
-  resultsSection.innerHTML = "";
-
-  const heading = document.createElement("h2");
-  heading.textContent = "Your Important Questions";
-
-  const output = document.createElement("pre");
-  output.id = "generatedQuestions";
-  output.textContent = text;
-  output.style.whiteSpace = "pre-wrap";
-  output.style.overflowWrap = "anywhere";
-  output.style.padding = "16px";
-  output.style.borderRadius = "12px";
-  output.style.background = "#151d35";
-  output.style.color = "#ffffff";
-  output.style.lineHeight = "1.7";
-
-  const copyButton = document.createElement("button");
-  copyButton.textContent = "Copy Questions";
-
-  copyButton.onclick = async () => {
-    await navigator.clipboard.writeText(text);
-    copyButton.textContent = "Copied!";
-  };
-
-  const downloadButton = document.createElement("button");
-  downloadButton.textContent = "Download TXT";
-
-  downloadButton.onclick = () => {
-    const blob = new Blob([text], {
-      type: "text/plain;charset=utf-8"
+export default async function handler(req, res) {
+  // 1. Allow POST requests only
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Method not allowed. Use POST."
     });
+  }
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "STUDYGEN-AI-Questions.txt";
-    link.click();
-
-    URL.revokeObjectURL(url);
-  };
-
-  resultsSection.append(
-    heading,
-    copyButton,
-    downloadButton,
-    output
-  );
-
-  resultsSection.scrollIntoView({
-    behavior: "smooth"
-  });
-}
-
-// Main question generation function
-async function generateQuestions() {
   try {
-    if (!notesFile || !notesFile.files.length) {
-      throw new Error("Please upload your study notes PDF.");
+    // 2. Read Mistral API key
+    const apiKey = process.env.MISTRAL_API_KEY;
+
+    if (!apiKey) {
+      console.error("MISTRAL_API_KEY is missing.");
+
+      return res.status(500).json({
+        error: "Mistral API configuration is missing."
+      });
     }
 
-    if (!subjectField || !subjectField.value.trim()) {
-      throw new Error("Please enter your subject.");
+    // 3. Read frontend request data
+    const {
+      notesText,
+      subject,
+      chapter = "",
+      examType = "Normal Theory Exam",
+      competitiveExam = "",
+      marks = "All Marks",
+      questionType = "Both",
+      questionCount = "10",
+      answerLanguage = "Simple English"
+    } = req.body || {};
+
+    // 4. Validate input
+    if (!notesText || typeof notesText !== "string") {
+      return res.status(400).json({
+        error: "Please provide valid study notes."
+      });
     }
 
-    const file = notesFile.files[0];
-
-    if (file.type !== "application/pdf") {
-      throw new Error("Please upload a PDF file.");
+    if (!subject || typeof subject !== "string" ||
+        !subject.trim()) {
+      return res.status(400).json({
+        error: "Please provide the subject."
+      });
     }
-
-    if (file.size > 10 * 1024 * 1024) {
-      throw new Error("PDF size must be below 10 MB.");
-    }
-
-    if (generateButton) {
-      generateButton.disabled = true;
-      generateButton.textContent = "Analysing Notes...";
-    }
-
-    showStatus("Reading your PDF notes...");
-
-    const notesText = await extractPDFText(file);
 
     if (notesText.length > 100000) {
-      showStatus(
-        "Large PDF detected. Analysing the first 100,000 characters."
-      );
-    } else {
-      showStatus("Sending notes to Mistral AI...");
+      return res.status(400).json({
+        error: "Notes are too large. Maximum 100,000 characters."
+      });
     }
 
-    const requestData = {
-      notesText: notesText,
-      subject: subjectField.value.trim(),
+    // 5. Prepare AI prompt
+    const prompt = `
+You are STUDYGEN AI, an expert university
+exam preparation assistant.
 
-      chapter: chapterField?.value?.trim() || "",
+Generate important examination questions and
+answers using the uploaded study notes.
 
-      examType: examTypeField?.value || "Normal Theory Exam",
+SUBJECT: ${subject}
+CHAPTER: ${chapter}
+EXAM TYPE: ${examType}
+COMPETITIVE EXAM: ${competitiveExam}
+MARKS: ${marks}
+QUESTION TYPE: ${questionType}
+NUMBER OF QUESTIONS: ${questionCount}
+ANSWER LANGUAGE: ${answerLanguage}
 
-      competitiveExam:
-        competitiveExamField?.value || "",
+IMPORTANT INSTRUCTIONS:
 
-      marks: marksField?.value || "All Marks",
+1. Use the supplied notes as the main source.
+2. Generate relevant and important exam questions.
+3. Provide accurate answers.
+4. Use clear headings and numbering.
+5. Use simple language when requested.
+6. Include definitions, explanations and examples
+   where appropriate.
+7. For long answers, provide sufficient detail.
+8. Avoid unnecessary repetition.
+9. Do not invent syllabus topics that are not
+   supported by the supplied notes.
+10. Organize questions according to marks.
 
-      questionType:
-        questionTypeField?.value || "Both",
+UPLOADED STUDY NOTES:
 
-      questionCount:
-        questionCountField?.value || "10",
+${notesText}
 
-      answerLanguage:
-        languageField?.value || "Simple English"
-    };
+Generate the questions and answers now.
+`;
 
-    const response = await fetch("/api/generate", {
-      method: "POST",
+    // 6. Send request to Mistral AI
+    const mistralResponse = await fetch(
+      "https://api.mistral.ai/v1/chat/completions",
+      {
+        method: "POST",
 
-      headers: {
-        "Content-Type": "application/json"
-      },
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
 
-      body: JSON.stringify(requestData)
+        body: JSON.stringify({
+          model:
+            process.env.MISTRAL_MODEL ||
+            "mistral-small-latest",
+
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are STUDYGEN AI, an expert exam preparation assistant."
+            },
+            {
+              role: "user",
+              content: prompt
+            }
+          ],
+
+          temperature: 0.3,
+          max_tokens: 6000
+        })
+      }
+    );
+
+    // 7. Handle Mistral API errors
+    if (!mistralResponse.ok) {
+      const errorText = await mistralResponse.text();
+
+      console.error(
+        "Mistral API Error:",
+        mistralResponse.status,
+        errorText
+      );
+
+      return res.status(502).json({
+        error: "Mistral AI request failed.",
+        details:
+          `Mistral returned status ${mistralResponse.status}.`
+      });
+    }
+
+    // 8. Read AI response
+    const resultData = await mistralResponse.json();
+
+    const result =
+      resultData?.choices?.[0]?.message?.content;
+
+    if (!result) {
+      console.error(
+        "Invalid Mistral response:",
+        resultData
+      );
+
+      return res.status(502).json({
+        error: "Mistral returned an empty response."
+      });
+    }
+
+    // 9. Return generated questions to frontend
+    return res.status(200).json({
+      success: true,
+      result: result
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.details ||
-        data.error ||
-        "Question generation failed."
-      );
-    }
-
-    if (!data.result) {
-      throw new Error("No questions were returned by the AI.");
-    }
-
-    showStatus("Questions generated successfully!");
-
-    displayResults(data.result);
-
   } catch (error) {
-    console.error("STUDYGEN AI Error:", error);
 
-    showStatus(error.message, true);
+    // 10. Handle unexpected errors
+    console.error(
+      "STUDYGEN AI Backend Error:",
+      error
+    );
 
-  } finally {
-    if (generateButton) {
-      generateButton.disabled = false;
-      generateButton.textContent = "✦ Generate Questions";
-    }
+    return res.status(500).json({
+      error: "Internal server error.",
+      details: error.message
+    });
   }
 }
-
-// Connect generate button
-if (generateButton) {
-  generateButton.addEventListener("click", event => {
-    event.preventDefault();
-    generateQuestions();
-  });
-} else {
-  console.error("Generate Questions button not found.");
-}
-
-// PDF upload confirmation
-if (notesFile) {
-  notesFile.addEventListener("change", () => {
-    if (notesFile.files.length) {
-      showStatus(
-        "PDF selected: " + notesFile.files[0].name
-      );
-    }
-  });
-}
-
-console.log("STUDYGEN AI frontend loaded successfully.");
