@@ -61,11 +61,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function showSection(name) {
-        const sections = {
-            dashboard,
-            generator,
-            results
-        };
+        const sections = { dashboard, generator, results };
 
         if (!sections[name]) return;
 
@@ -148,7 +144,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // EXTRACT PDF TEXT
     async function extractPdfText(file) {
         if (!window.pdfjsLib) {
-            throw new Error("PDF.js failed to load. Check your internet connection.");
+            throw new Error(
+                "PDF.js failed to load. Check your internet connection."
+            );
         }
 
         pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -304,6 +302,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // CLEAR
     clearBtn.addEventListener("click", () => {
         if (busy) return;
+
         resetForm();
         message("Form cleared successfully.", "#4ade80");
     });
@@ -334,81 +333,133 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // DOWNLOAD PDF
-    
-const downloadBtn = document.getElementById("downloadBtn");
-
-if (downloadBtn) {
-    downloadBtn.addEventListener("click", async function () {
-        const resultContent = document.getElementById("resultContent");
-
-        if (!resultContent || !resultContent.innerText.trim()) {
-            alert("No generated content available to download.");
+    // MULTI-PAGE PDF DOWNLOAD
+    downloadBtn.addEventListener("click", async () => {
+        if (!generatedResult.trim()) {
+            resultMessage("Generate questions first.", "#f87171");
             return;
         }
 
-        if (typeof html2pdf === "undefined") {
-            alert("PDF library not loaded. Please refresh the page.");
+        if (typeof window.html2pdf !== "function") {
+            resultMessage("PDF library failed to load. Refresh the page.", "#f87171");
             return;
         }
 
         downloadBtn.disabled = true;
         downloadBtn.textContent = "Generating PDF...";
+        resultMessage("Preparing your complete PDF...");
 
         const pdfContainer = document.createElement("div");
 
-        pdfContainer.style.width = "190mm";
-        pdfContainer.style.padding = "10mm";
-        pdfContainer.style.background = "#ffffff";
-        pdfContainer.style.color = "#111111";
-        pdfContainer.style.fontFamily = "Arial, sans-serif";
-        pdfContainer.style.fontSize = "12pt";
-        pdfContainer.style.lineHeight = "1.6";
-        pdfContainer.style.boxSizing = "border-box";
+        Object.assign(pdfContainer.style, {
+            position: "fixed",
+            left: "-10000px",
+            top: "0",
+            width: "190mm",
+            minHeight: "10mm",
+            padding: "0",
+            margin: "0",
+            background: "#ffffff",
+            color: "#111111",
+            fontFamily: "Arial, Helvetica, sans-serif",
+            fontSize: "11pt",
+            lineHeight: "1.6",
+            boxSizing: "border-box",
+            overflow: "visible"
+        });
 
-        const contentClone = resultContent.cloneNode(true);
+        const heading = document.createElement("h1");
+        heading.textContent = "STUDYGEN AI";
+        Object.assign(heading.style, {
+            fontSize: "22pt",
+            textAlign: "center",
+            margin: "0 0 8mm 0",
+            color: "#222222"
+        });
 
-        contentClone.style.height = "auto";
-        contentClone.style.maxHeight = "none";
-        contentClone.style.overflow = "visible";
-        contentClone.style.display = "block";
-        contentClone.style.color = "#111111";
-        contentClone.style.background = "#ffffff";
+        const subtitle = document.createElement("h2");
+        subtitle.textContent = "Generated Questions and Answers";
+        Object.assign(subtitle.style, {
+            fontSize: "15pt",
+            margin: "0 0 5mm 0",
+            color: "#333333"
+        });
 
-        pdfContainer.appendChild(contentClone);
+        const metadata = document.createElement("p");
+        metadata.textContent = resultMeta.textContent;
+        Object.assign(metadata.style, {
+            fontSize: "9pt",
+            margin: "0 0 8mm 0",
+            color: "#555555"
+        });
+
+        const content = document.createElement("div");
+        content.textContent = generatedResult;
+
+        Object.assign(content.style, {
+            display: "block",
+            width: "100%",
+            height: "auto",
+            maxHeight: "none",
+            overflow: "visible",
+            whiteSpace: "pre-wrap",
+            overflowWrap: "break-word",
+            wordBreak: "normal",
+            fontSize: "11pt",
+            lineHeight: "1.6",
+            color: "#111111",
+            background: "#ffffff",
+            margin: "0",
+            padding: "0"
+        });
+
+        pdfContainer.appendChild(heading);
+        pdfContainer.appendChild(subtitle);
+        pdfContainer.appendChild(metadata);
+        pdfContainer.appendChild(content);
+
         document.body.appendChild(pdfContainer);
 
         try {
-            await html2pdf()
+            await window.html2pdf()
                 .set({
-                    margin: [10, 10, 10, 10],
+                    margin: [12, 10, 12, 10],
                     filename: "STUDYGEN_AI_Questions_Answers.pdf",
+
                     image: {
                         type: "jpeg",
                         quality: 0.98
                     },
+
                     html2canvas: {
                         scale: 2,
                         useCORS: true,
                         backgroundColor: "#ffffff",
-                        scrollY: 0
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: 800
                     },
+
                     jsPDF: {
                         unit: "mm",
                         format: "a4",
-                        orientation: "portrait"
+                        orientation: "portrait",
+                        compress: true
                     },
+
                     pagebreak: {
-                        mode: ["css", "legacy"],
-                        avoid: ["h1", "h2", "h3"]
+                        mode: ["css", "legacy"]
                     }
                 })
                 .from(pdfContainer)
                 .save();
 
+            resultMessage("Complete multi-page PDF downloaded successfully.", "#4ade80");
+
         } catch (error) {
             console.error("PDF download error:", error);
-            alert("PDF generation failed. Please try again.");
+            resultMessage("PDF generation failed. Please try again.", "#f87171");
+            alert("PDF generation failed: " + (error.message || error));
 
         } finally {
             pdfContainer.remove();
@@ -416,7 +467,7 @@ if (downloadBtn) {
             downloadBtn.textContent = "Download PDF";
         }
     });
-}
+
     // PRINT
     printBtn.addEventListener("click", () => {
         if (!generatedResult) {
@@ -442,9 +493,23 @@ if (downloadBtn) {
             <head>
                 <title>STUDYGEN AI</title>
                 <style>
-                    body { font-family: Arial; padding: 25px; line-height: 1.7; }
-                    h1, h2 { text-align: center; }
-                    .content { white-space: pre-wrap; }
+                    body {
+                        font-family: Arial, sans-serif;
+                        padding: 25px;
+                        line-height: 1.7;
+                    }
+                    h1, h2 {
+                        text-align: center;
+                    }
+                    .content {
+                        white-space: pre-wrap;
+                        overflow-wrap: break-word;
+                    }
+                    @media print {
+                        body {
+                            padding: 10mm;
+                        }
+                    }
                 </style>
             </head>
             <body>
@@ -467,8 +532,10 @@ if (downloadBtn) {
 
         resetForm();
         generatedResult = "";
+
         resultContent.textContent =
             "Your generated questions will appear here.";
+
         resultMeta.textContent = "";
         resultMessage("");
         showSection("generator");
