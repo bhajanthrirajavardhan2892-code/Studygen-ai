@@ -4,22 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>STUDYGEN AI - Smart Exam Preparation</title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
     <style>
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
 
         body {
             background: #090b1a;
-            color: white;
+            color: #ffffff;
             min-height: 100vh;
         }
 
@@ -30,22 +29,23 @@
 
         .sidebar {
             width: 240px;
+            min-width: 240px;
             background: #11132a;
-            padding: 25px 15px;
             border-right: 1px solid #292b4b;
-            flex-shrink: 0;
+            padding: 25px 15px;
         }
 
         .logo {
-            font-size: 24px;
-            font-weight: bold;
             color: #a78bfa;
-            margin-bottom: 45px;
+            font-size: 23px;
+            font-weight: bold;
             text-align: center;
+            margin-bottom: 45px;
         }
 
         .nav-btn {
             width: 100%;
+            display: block;
             padding: 15px;
             margin-bottom: 12px;
             background: transparent;
@@ -65,8 +65,8 @@
 
         .main {
             flex: 1;
+            min-width: 0;
             padding: 35px;
-            overflow: hidden;
         }
 
         .hero {
@@ -77,27 +77,34 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 20px;
+            gap: 25px;
             margin-bottom: 30px;
         }
 
         .hero h1 {
             font-size: 36px;
+            line-height: 1.25;
             margin-bottom: 15px;
         }
 
         .hero p {
             color: #c2bddc;
-            line-height: 1.6;
+            line-height: 1.7;
+            max-width: 600px;
         }
 
         .orb {
             width: 145px;
             height: 145px;
+            min-width: 145px;
             border-radius: 50%;
             background: radial-gradient(circle, #d7b7ff, #8654e8, #33205f);
             box-shadow: 0 0 55px #8654e8;
-            flex-shrink: 0;
+        }
+
+        .section-title {
+            font-size: 24px;
+            margin: 20px 0;
         }
 
         .primary-btn {
@@ -108,22 +115,21 @@
             border-radius: 10px;
             cursor: pointer;
             font-weight: bold;
-            margin-top: 22px;
+            margin-top: 20px;
+        }
+
+        .primary-btn:hover {
+            opacity: 0.88;
         }
 
         button:disabled {
-            opacity: 0.6;
+            opacity: 0.55;
             cursor: not-allowed;
-        }
-
-        .section-title {
-            font-size: 23px;
-            margin: 25px 0 18px;
         }
 
         .exam-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 18px;
         }
 
@@ -133,9 +139,9 @@
             border-radius: 15px;
             padding: 25px;
             cursor: pointer;
-            transition: 0.2s;
             color: white;
             text-align: left;
+            transition: 0.2s;
         }
 
         .exam-card:hover {
@@ -144,13 +150,14 @@
         }
 
         .exam-card h3 {
-            margin-bottom: 10px;
             color: #c5a8ff;
+            margin-bottom: 10px;
         }
 
         .exam-card p {
             color: #aaaec9;
             font-size: 13px;
+            line-height: 1.5;
         }
 
         .panel {
@@ -163,7 +170,7 @@
 
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 20px;
         }
 
@@ -171,6 +178,7 @@
             display: block;
             margin-bottom: 9px;
             color: #c8c9df;
+            font-size: 14px;
         }
 
         input,
@@ -190,21 +198,27 @@
         }
 
         .upload-box {
-            margin-top: 20px;
+            margin-top: 25px;
             padding: 25px;
             border: 2px dashed #65509b;
             border-radius: 12px;
             text-align: center;
         }
 
-        .upload-box input {
-            margin-top: 15px;
+        .upload-box p {
+            color: #aaaec9;
+            margin-top: 10px;
         }
 
         .status {
-            margin-top: 15px;
+            margin-top: 18px;
             font-size: 14px;
-            color: #8be9a8;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .hidden {
+            display: none !important;
         }
 
         .result-content {
@@ -213,8 +227,8 @@
             padding: 25px;
             border-radius: 12px;
             white-space: pre-wrap;
-            line-height: 1.8;
             overflow-wrap: anywhere;
+            line-height: 1.8;
             min-height: 180px;
             color: #eeeeff;
         }
@@ -238,18 +252,22 @@
             background: #38245f;
         }
 
-        .hidden {
-            display: none !important;
+        .small-note {
+            color: #aaaec9;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 12px;
         }
 
-        @media (max-width: 800px) {
+        @media (max-width: 850px) {
             .sidebar {
                 width: 75px;
+                min-width: 75px;
                 padding: 15px 7px;
             }
 
             .logo {
-                font-size: 12px;
+                font-size: 11px;
                 margin-bottom: 25px;
             }
 
@@ -264,7 +282,7 @@
             }
 
             .main {
-                padding: 17px;
+                padding: 18px;
             }
 
             .hero {
@@ -278,11 +296,30 @@
             .orb {
                 width: 75px;
                 height: 75px;
+                min-width: 75px;
             }
 
-            .exam-grid,
+            .exam-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
             .form-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .hero {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .orb {
+                display: none;
+            }
+
+            .panel {
+                padding: 18px;
             }
         }
     </style>
@@ -292,23 +329,20 @@
 
 <div class="app">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <div class="logo">STUDYGEN AI</div>
 
-        <button class="nav-btn active" data-section="dashboard">
+        <button type="button" class="nav-btn active" data-section="dashboard">
             <span>⌂</span> Dashboard
         </button>
 
-        <button class="nav-btn" data-section="generator">
+        <button type="button" class="nav-btn" data-section="generator">
             <span>✎</span> Question Generator
         </button>
 
-        <button class="nav-btn" data-section="results">
+        <button type="button" class="nav-btn" data-section="results">
             <span>▤</span> My Results
         </button>
-
     </aside>
 
     <main class="main">
@@ -317,49 +351,45 @@
         <section id="dashboardSection">
 
             <div class="hero">
-
                 <div>
                     <h1>Prepare for exams the smarter way.</h1>
 
                     <p>
-                        Upload your study notes and generate
-                        important exam questions and answers
-                        using artificial intelligence.
+                        Upload your study notes and generate important
+                        exam questions and answers using artificial intelligence.
                     </p>
 
-                    <button class="primary-btn" id="startBtn">
+                    <button type="button" class="primary-btn" id="startBtn">
                         Start Generating →
                     </button>
                 </div>
 
                 <div class="orb"></div>
-
             </div>
 
-            <h2 class="section-title">Competitive Exams</h2>
+            <h2 class="section-title">Choose Your Competitive Exam</h2>
 
             <div class="exam-grid">
 
-                <button class="exam-card" data-exam="JEE Main">
+                <button type="button" class="exam-card" data-exam="JEE Main">
                     <h3>JEE Main</h3>
-                    <p>Prepare for engineering entrance exams.</p>
+                    <p>Prepare for engineering entrance examinations.</p>
                 </button>
 
-                <button class="exam-card" data-exam="NEET">
+                <button type="button" class="exam-card" data-exam="NEET">
                     <h3>NEET</h3>
-                    <p>Prepare for medical entrance exams.</p>
+                    <p>Prepare for medical entrance examinations.</p>
                 </button>
 
-                <button class="exam-card" data-exam="GATE">
+                <button type="button" class="exam-card" data-exam="GATE">
                     <h3>GATE</h3>
-                    <p>Prepare for postgraduate entrance exams.</p>
+                    <p>Prepare for postgraduate entrance examinations.</p>
                 </button>
 
             </div>
-
         </section>
 
-        <!-- QUESTION GENERATOR -->
+        <!-- GENERATOR -->
         <section id="generatorSection" class="hidden">
 
             <h1 class="section-title">AI Question Generator</h1>
@@ -369,8 +399,7 @@
                 <div class="form-grid">
 
                     <div>
-                        <label>Exam Category</label>
-
+                        <label for="competitiveExam">Exam Category</label>
                         <select id="competitiveExam">
                             <option value="Normal Exam">Normal Exam</option>
                             <option value="JEE Main">JEE Main</option>
@@ -380,26 +409,17 @@
                     </div>
 
                     <div>
-                        <label>Subject</label>
-
-                        <input
-                            type="text"
-                            id="subject"
-                            placeholder="Enter subject name">
+                        <label for="subject">Subject</label>
+                        <input id="subject" type="text" placeholder="Enter subject name">
                     </div>
 
                     <div>
-                        <label>Chapter</label>
-
-                        <input
-                            type="text"
-                            id="chapter"
-                            placeholder="Enter chapter name">
+                        <label for="chapter">Chapter</label>
+                        <input id="chapter" type="text" placeholder="Enter chapter name">
                     </div>
 
                     <div>
-                        <label>Marks</label>
-
+                        <label for="marks">Marks</label>
                         <select id="marks">
                             <option value="All Marks">All Marks</option>
                             <option value="2">2 Marks</option>
@@ -410,8 +430,7 @@
                     </div>
 
                     <div>
-                        <label>Question Type</label>
-
+                        <label for="questionType">Question Type</label>
                         <select id="questionType">
                             <option value="Both">Both</option>
                             <option value="Theory">Theory</option>
@@ -420,8 +439,7 @@
                     </div>
 
                     <div>
-                        <label>Number of Questions</label>
-
+                        <label for="questionCount">Number of Questions</label>
                         <select id="questionCount">
                             <option value="5">5 Questions</option>
                             <option value="10" selected>10 Questions</option>
@@ -432,8 +450,7 @@
                     </div>
 
                     <div>
-                        <label>Answer Language</label>
-
+                        <label for="language">Answer Language</label>
                         <select id="language">
                             <option value="Simple English">Simple English</option>
                             <option value="Telugu">Telugu</option>
@@ -444,32 +461,24 @@
                 </div>
 
                 <div class="upload-box">
-
                     <h3>Upload Your Study Notes</h3>
-
-                    <p style="color:#aaa;margin-top:10px;">
-                        Select your PDF study material.
-                    </p>
+                    <p>Select a text-based PDF file.</p>
 
                     <input
                         type="file"
                         id="notesFile"
                         accept=".pdf,application/pdf">
 
-                    <p id="notesFileName" style="margin-top:12px;">
-                        No PDF selected
-                    </p>
-
+                    <p id="notesFileName">No PDF selected</p>
                 </div>
 
-                <button class="primary-btn" id="generateBtn">
+                <button type="button" class="primary-btn" id="generateBtn">
                     Generate Questions
                 </button>
 
-                <p id="statusMessage" class="status"></p>
+                <p id="statusMessage" class="status" role="status"></p>
 
             </div>
-
         </section>
 
         <!-- RESULTS -->
@@ -479,44 +488,38 @@
 
             <div class="panel">
 
-                <p id="resultMeta" style="margin-bottom:18px;color:#bcb8d9;"></p>
+                <p id="resultMeta" class="small-note"></p>
 
                 <div id="resultContent" class="result-content">
                     Your generated questions will appear here.
                 </div>
 
-                <br>
+                <div class="action-row" style="margin-top:20px;">
 
-                <div class="action-row">
-
-                    <button class="secondary-btn" id="copyBtn">
+                    <button type="button" class="secondary-btn" id="copyBtn">
                         Copy Questions
                     </button>
 
-                    <button class="secondary-btn" id="downloadBtn">
+                    <button type="button" class="secondary-btn" id="downloadBtn">
                         Download PDF
                     </button>
 
-                    <button class="secondary-btn" id="printBtn">
+                    <button type="button" class="secondary-btn" id="printBtn">
                         Print
                     </button>
 
-                    <button class="primary-btn" id="newGenerationBtn">
+                    <button type="button" class="primary-btn" id="newGenerationBtn">
                         New Generation
                     </button>
 
                 </div>
-
             </div>
-
         </section>
 
     </main>
-
 </div>
 
-<!-- CONNECT JAVASCRIPT -->
-<script src="script.js"></script>
+<script src="./script.js"></script>
 
 </body>
 </html>
