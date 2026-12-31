@@ -1,12 +1,13 @@
 
- // =============================================
- // STUDYGEN AI - BACKEND
- // MISTRAL AI INTEGRATION
- // VERCEL NODE.JS
- // =============================================
+// =============================================
+// STUDYGEN AI - BACKEND
+// GOOGLE GEMINI API INTEGRATION
+// VERCEL NODE.JS
+// =============================================
 
 export default async function handler(req, res) {
-  // 1. Check request method
+
+  // 1. Allow POST requests only
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
@@ -15,22 +16,21 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 2. Check API key
-    const apiKey = process.env.MISTRAL_API_KEY;
+
+    // 2. Get Gemini API key
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      console.error("MISTRAL_API_KEY is missing.");
+      console.error("GEMINI_API_KEY is missing.");
 
       return res.status(500).json({
         success: false,
-        error: "Mistral API key is not configured."
+        error: "Gemini API key is not configured."
       });
     }
 
-    // 3. Read frontend data
-    const body = req.body || {};
-    const settings = body.settings;
-    const notesText = body.notesText;
+    // 3. Read frontend request
+    const { settings, notesText } = req.body || {};
 
     if (!settings || typeof settings !== "object") {
       return res.status(400).json({
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // 4. Read settings
+    // 4. Read student settings
     const {
       subject,
       chapter = "",
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     ) {
       return res.status(400).json({
         success: false,
-        error: "Please upload valid study notes."
+        error: "Please upload your study notes PDF."
       });
     }
 
@@ -95,25 +95,26 @@ export default async function handler(req, res) {
       });
     }
 
-    // 8. Prepare exam details
+    // 8. Prepare exam information
     const examName =
       examType === "competitive"
         ? competitiveExam || "Competitive Exam"
         : "Normal Theory Exam";
 
-    // 9. Prepare AI prompt
+    // 9. Create STUDYGEN AI prompt
     const prompt = `
 You are STUDYGEN AI, an expert university
-exam preparation assistant.
+professor and examination question paper setter.
 
-Analyze the uploaded study notes and generate
-important examination questions with answers.
+Analyze the student's uploaded study notes and
+generate important examination questions with
+accurate answers.
 
 STUDENT DETAILS:
 
 Subject: ${subject.trim()}
 Chapter: ${chapter || "All chapters"}
-Exam: ${examName}
+Exam Type: ${examName}
 Marks: ${marks}
 Question Type: ${questionType}
 Number of Questions: ${count}
@@ -121,150 +122,168 @@ Answer Language: ${answerLanguage}
 
 IMPORTANT INSTRUCTIONS:
 
-1. Analyze the uploaded notes carefully.
-2. Generate questions based mainly on the notes.
-3. Generate ${count} questions.
+1. Read and analyze the complete study notes.
+2. Give priority to topics in the uploaded notes.
+3. Generate ${count} relevant questions.
 4. Follow the selected marks category.
 5. Follow the selected question type.
-6. Give correct and clear answers.
-7. Use simple language when Simple English is selected.
-8. Give detailed answers for long questions.
-9. Include formulas and examples when necessary.
-10. Avoid duplicate questions.
-11. Do not invent syllabus topics.
-12. Organize answers using headings and numbering.
+6. Provide accurate answers.
+7. Use simple and understandable language.
+8. Avoid unnecessary complicated explanations.
+9. Do not repeat questions.
+10. Do not invent syllabus topics.
+11. Include definitions, examples and formulas
+    wherever necessary.
+12. Give step-by-step solutions for numerical
+    problems.
 
-QUESTION FORMAT:
+ANSWER LENGTH:
 
-For Theory:
-Give the question followed by its answer.
+2 MARKS:
+Give short and precise answers.
 
-For MCQ:
-Give four options and clearly identify the
-correct answer with an explanation.
-
-For Both:
-Include theory questions and MCQs.
-
-For 2-mark questions:
-Give short, accurate answers.
-
-For 5-mark questions:
+5 MARKS:
 Give definitions, explanations and examples.
 
-For 10-mark and 15-mark questions:
-Give detailed, well-organized answers with
+10 MARKS:
+Give detailed answers with headings,
+important points and examples.
+
+15 MARKS:
+Give comprehensive exam-ready answers with
 sufficient explanation.
+
+QUESTION TYPES:
+
+THEORY:
+Generate theory questions with answers.
+
+MCQ:
+Generate four options and identify the
+correct answer with an explanation.
+
+BOTH:
+Generate both theory questions and MCQs.
 
 UPLOADED STUDY NOTES:
 
 ${notesText}
 
-Generate the questions and answers now.
+Generate the examination questions and answers
+in a clean, well-organized format.
 `;
 
-    // 10. Send request to Mistral
-    const mistralResponse = await fetch(
-      "https://api.mistral.ai/v1/chat/completions",
+    // 10. Select Gemini model
+    const model =
+      process.env.GEMINI_MODEL ||
+      "gemini-3.5-flash";
+
+    // 11. Call Google Gemini API
+    const geminiResponse = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
 
         headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
         },
 
         body: JSON.stringify({
-          model:
-            process.env.MISTRAL_MODEL ||
-            "mistral-small-latest",
 
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are STUDYGEN AI. Generate accurate exam preparation material."
-            },
+          contents: [
             {
               role: "user",
-              content: prompt
+              parts: [
+                {
+                  text: prompt
+                }
+              ]
             }
           ],
 
-          temperature: 0.3,
-          max_tokens: 6000
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 8192
+          }
+
         }),
 
         signal: AbortSignal.timeout(55000)
       }
     );
 
-    // 11. Check Mistral API response
-    
-if (!mistralResponse.ok) {
-  const errorText = await mistralResponse.text();
+    // 12. Handle Gemini API errors
+    if (!geminiResponse.ok) {
 
-  console.error(
-    "MISTRAL API ERROR:",
-    mistralResponse.status,
-    errorText
-  );
+      const errorText = await geminiResponse.text();
 
-  let errorData = {};
+      console.error(
+        "GEMINI API ERROR:",
+        geminiResponse.status,
+        errorText
+      );
 
-  try {
-    errorData = JSON.parse(errorText);
-  } catch {
-    errorData = { message: errorText };
-  }
+      let errorData = {};
 
-  const exactMessage =
-    errorData?.message ||
-    errorData?.detail?.message ||
-    errorData?.detail ||
-    errorData?.error?.message ||
-    "Unknown Mistral API error";
+      try {
+        errorData = JSON.parse(errorText);
+      } catch {
+        errorData = {
+          message: errorText
+        };
+      }
 
-  const errorCode =
-    errorData?.code ||
-    errorData?.detail?.code ||
-    errorData?.error?.code ||
-    null;
-
-  return res.status(502).json({
-    success: false,
-    error: "Mistral API request failed.",
-    status: mistralResponse.status,
-    code: errorCode,
-    details: String(exactMessage)
-  });
-}
-
-
-    // 12. Read AI response
-    const mistralData = await mistralResponse.json();
-
-    const result =
-      mistralData?.choices?.[0]?.message?.content;
-
-    if (!result || typeof result !== "string") {
-      console.error("Invalid Mistral response:", mistralData);
+      const exactMessage =
+        errorData?.error?.message ||
+        "Unknown Gemini API error.";
 
       return res.status(502).json({
         success: false,
-        error: "Mistral AI returned an empty response."
+        error: "Gemini API request failed.",
+        status: geminiResponse.status,
+        details: exactMessage
       });
     }
 
-    // 13. Return generated questions
+    // 13. Read Gemini response
+    const geminiData = await geminiResponse.json();
+
+    const result =
+      geminiData?.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
+
+    // 14. Check generated result
+    if (!result) {
+
+      console.error(
+        "Empty Gemini response:",
+        JSON.stringify(geminiData)
+      );
+
+      return res.status(502).json({
+        success: false,
+        error: "Gemini returned an empty response.",
+        details:
+          geminiData?.promptFeedback?.blockReason ||
+          geminiData?.candidates?.[0]?.finishReason ||
+          "No generated text was returned."
+      });
+    }
+
+    // 15. Return successful response
     return res.status(200).json({
       success: true,
       result: result,
-      sources: []
+      sources: [],
+      model: model
     });
 
   } catch (error) {
-    // 14. Handle unexpected errors
+
+    // 16. Handle server errors
     console.error(
       "STUDYGEN AI BACKEND ERROR:",
       error
@@ -273,7 +292,10 @@ if (!mistralResponse.ok) {
     return res.status(500).json({
       success: false,
       error: "Internal server error.",
-      details: error.message || "Unknown server error."
+      details:
+        error.message || "Unknown server error."
     });
+
   }
+
 }
