@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (missing.length) {
         console.error("Missing HTML elements:", missing);
-        alert("Some HTML elements are missing: " + missing.join(", "));
+        alert("Missing HTML elements: " + missing.join(", "));
         return;
     }
 
@@ -28,20 +28,15 @@ document.addEventListener("DOMContentLoaded", () => {
     let generatedResult = "";
     let busy = false;
 
-    const status = $("statusMessage");
-    const resultStatus = $("resultStatus");
-
-    function message(text, type = "info") {
-        status.textContent = String(text);
-        status.style.color = type === "error"
-            ? "#ff6b6b"
-            : type === "success"
-                ? "#22c55e"
-                : "#a78bfa";
+    function message(value, type = "info") {
+        $("statusMessage").textContent = String(value);
+        $("statusMessage").style.color =
+            type === "error" ? "#ff6b6b" :
+            type === "success" ? "#22c55e" : "#a78bfa";
     }
 
-    function resultMessage(text) {
-        resultStatus.textContent = String(text);
+    function resultMessage(value) {
+        $("resultStatus").textContent = String(value);
     }
 
     function errorText(value) {
@@ -49,11 +44,33 @@ document.addEventListener("DOMContentLoaded", () => {
         if (value && typeof value.message === "string") {
             return value.message;
         }
+
         try {
             return JSON.stringify(value);
         } catch {
             return "Unknown error";
         }
+    }
+
+    // Remove Markdown formatting without removing meaningful
+    // mathematical symbols or normal slash characters.
+
+    function cleanText(value) {
+        return String(value || "")
+            .replace(/\r\n/g, "\n")
+            .replace(/```[\s\S]*?```/g, match =>
+                match.replace(/^```[^\n]*\n?/, "").replace(/```$/, "")
+            )
+            .replace(/^#{1,6}\s*/gm, "")
+            .replace(/\*\*(.*?)\*\*/g, "$1")
+            .replace(/__(.*?)__/g, "$1")
+            .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
+            .replace(/(?<!_)_([^_\n]+)_(?!_)/g, "$1")
+            .replace(/`([^`]+)`/g, "$1")
+            .replace(/^\s*[-*+]\s+/gm, "• ")
+            .replace(/^\s*---+\s*$/gm, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
     }
 
     function showSection(name) {
@@ -63,9 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const section = $(name + "Section");
 
-        if (section) {
-            section.classList.add("active");
-        }
+        if (section) section.classList.add("active");
 
         document.querySelectorAll(".nav-btn").forEach(button => {
             button.classList.toggle(
@@ -77,15 +92,13 @@ document.addEventListener("DOMContentLoaded", () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Navigation buttons
+    // Navigation
 
     document.querySelectorAll(".nav-btn").forEach(button => {
         button.addEventListener("click", () => {
             showSection(button.dataset.section);
         });
     });
-
-    // Start button
 
     $("startBtn").addEventListener("click", () => {
         showSection("generator");
@@ -111,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // PDF upload
+    // Upload and read PDF
 
     $("notesFile").addEventListener("change", async event => {
 
@@ -138,12 +151,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (!window.pdfjsLib) {
-            message("PDF.js failed to load. Check your internet connection.", "error");
+            message("PDF.js failed to load. Refresh the page.", "error");
             return;
         }
 
         try {
-
             message("Reading PDF. Please wait...");
 
             pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -158,7 +170,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const pages = [];
 
             for (let i = 1; i <= pdf.numPages; i++) {
-
                 const page = await pdf.getPage(i);
                 const content = await page.getTextContent();
 
@@ -171,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!notesText) {
                 message(
-                    "No selectable text found. Your PDF may be scanned. OCR is required.",
+                    "No selectable text found. This PDF may need OCR.",
                     "error"
                 );
                 return;
@@ -183,10 +194,8 @@ document.addEventListener("DOMContentLoaded", () => {
             message("PDF uploaded and read successfully.", "success");
 
         } catch (error) {
-
-            console.error("PDF error:", error);
+            console.error("PDF reading error:", error);
             message("PDF reading failed: " + errorText(error), "error");
-
         }
     });
 
@@ -277,9 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch {
                 console.error("Server response:", raw);
                 throw new Error(
-                    "Vercel returned a non-JSON response. HTTP " +
-                    response.status +
-                    ". Check your deployment and API route."
+                    "Invalid server response. HTTP " + response.status
                 );
             }
 
@@ -293,7 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error("The backend returned an empty result.");
             }
 
-            generatedResult = data.result.trim();
+            generatedResult = cleanText(data.result);
 
             $("resultContent").textContent = generatedResult;
 
@@ -303,7 +310,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 settings.language;
 
             resultMessage("Questions generated successfully.");
-
             message("Questions generated successfully!", "success");
 
             showSection("results");
@@ -312,9 +318,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             console.error("Generation error:", error);
 
-            const text = errorText(error);
-
-            message("Generation failed: " + text, "error");
+            message("Generation failed: " + errorText(error), "error");
             resultMessage("Generation failed.");
 
         } finally {
@@ -326,7 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Copy questions
+    // Copy
 
     $("copyBtn").addEventListener("click", async () => {
 
@@ -338,10 +342,9 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             await navigator.clipboard.writeText(generatedResult);
-
             resultMessage("Questions copied successfully.");
 
-        } catch (error) {
+        } catch {
 
             const area = document.createElement("textarea");
             area.value = generatedResult;
@@ -352,13 +355,14 @@ document.addEventListener("DOMContentLoaded", () => {
             area.remove();
 
             resultMessage(
-                copied ? "Questions copied successfully." :
-                "Copy failed. Please select and copy the text manually."
+                copied
+                    ? "Questions copied successfully."
+                    : "Copy failed. Please copy manually."
             );
         }
     });
 
-    // Download PDF
+    // Download PDF - corrected
 
     $("downloadBtn").addEventListener("click", async () => {
 
@@ -367,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (typeof html2pdf !== "function") {
+        if (typeof window.html2pdf !== "function") {
             resultMessage("PDF library did not load. Refresh the page.");
             return;
         }
@@ -375,37 +379,74 @@ document.addEventListener("DOMContentLoaded", () => {
         const button = $("downloadBtn");
         button.disabled = true;
 
+        let container = null;
+
         try {
 
-            resultMessage("Creating PDF...");
+            resultMessage("Creating your PDF. Please wait...");
 
-            const container = document.createElement("div");
+            container = document.createElement("div");
 
-            container.style.padding = "35px";
-            container.style.background = "#ffffff";
+            container.style.position = "fixed";
+            container.style.left = "0";
+            container.style.top = "0";
+            container.style.width = "794px";
+            container.style.padding = "45px";
+            container.style.boxSizing = "border-box";
+            container.style.backgroundColor = "#ffffff";
             container.style.color = "#111111";
             container.style.fontFamily = "Arial, sans-serif";
-            container.style.fontSize = "12px";
-            container.style.lineHeight = "1.7";
+            container.style.fontSize = "12pt";
+            container.style.lineHeight = "1.6";
+            container.style.zIndex = "-9999";
+            container.style.opacity = "1";
 
             const heading = document.createElement("h1");
             heading.textContent = "STUDYGEN AI";
             heading.style.textAlign = "center";
+            heading.style.fontSize = "24px";
+            heading.style.marginBottom = "8px";
 
             const subheading = document.createElement("h2");
             subheading.textContent = "Generated Questions and Answers";
             subheading.style.textAlign = "center";
+            subheading.style.fontSize = "16px";
+            subheading.style.marginBottom = "25px";
 
-            const text = document.createElement("div");
-            text.textContent = generatedResult;
-            text.style.whiteSpace = "pre-wrap";
-            text.style.overflowWrap = "anywhere";
+            const meta = document.createElement("p");
+            meta.textContent = $("resultMeta").textContent;
+            meta.style.textAlign = "center";
+            meta.style.marginBottom = "25px";
 
-            container.append(heading, subheading, text);
+            const content = document.createElement("div");
 
-            await html2pdf()
+            content.textContent = generatedResult;
+            content.style.whiteSpace = "pre-wrap";
+            content.style.overflowWrap = "break-word";
+            content.style.fontSize = "12pt";
+            content.style.lineHeight = "1.7";
+
+            container.append(
+                heading,
+                subheading,
+                meta,
+                content
+            );
+
+            // IMPORTANT: Attach the content to the document
+            // before html2pdf captures it.
+
+            document.body.appendChild(container);
+
+            await new Promise(resolve => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(resolve);
+                });
+            });
+
+            await window.html2pdf()
                 .set({
-                    margin: 12,
+                    margin: [12, 12, 12, 12],
                     filename: "STUDYGEN_AI_Questions.pdf",
                     image: {
                         type: "jpeg",
@@ -413,7 +454,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     },
                     html2canvas: {
                         scale: 2,
-                        useCORS: true
+                        backgroundColor: "#ffffff",
+                        useCORS: true,
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0
+                    },
+                    pagebreak: {
+                        mode: ["css", "legacy"]
                     },
                     jsPDF: {
                         unit: "mm",
@@ -428,10 +476,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            console.error("PDF error:", error);
+            console.error("PDF generation error:", error);
             resultMessage("PDF download failed: " + errorText(error));
 
         } finally {
+
+            if (container && container.parentNode) {
+                container.parentNode.removeChild(container);
+            }
+
             button.disabled = false;
         }
     });
@@ -452,30 +505,41 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const pre = win.document.createElement("pre");
-        pre.textContent = generatedResult;
-        pre.style.whiteSpace = "pre-wrap";
-        pre.style.fontFamily = "Arial";
-        pre.style.lineHeight = "1.7";
-
         const heading = win.document.createElement("h1");
         heading.textContent = "STUDYGEN AI";
 
+        const meta = win.document.createElement("p");
+        meta.textContent = $("resultMeta").textContent;
+
+        const content = win.document.createElement("pre");
+        content.textContent = generatedResult;
+        content.style.whiteSpace = "pre-wrap";
+        content.style.fontFamily = "Arial, sans-serif";
+        content.style.fontSize = "12pt";
+        content.style.lineHeight = "1.7";
+
         win.document.body.style.padding = "30px";
-        win.document.body.append(heading, pre);
+        win.document.body.style.fontFamily = "Arial, sans-serif";
+
+        win.document.body.append(heading, meta, content);
 
         win.document.close();
         win.focus();
-        win.print();
+
+        setTimeout(() => win.print(), 300);
     });
 
     // New generation
 
     $("newGenerationBtn").addEventListener("click", () => {
+
         generatedResult = "";
+
         $("resultContent").textContent = "";
         $("resultMeta").textContent = "";
+
         resultMessage("");
+
         showSection("generator");
         message("Ready for a new generation.");
     });
