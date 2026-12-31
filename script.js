@@ -506,40 +506,140 @@ document.addEventListener("DOMContentLoaded", function () {
     // 13. DOWNLOAD BUTTON
     // ----------------------------------------
 
-    if (downloadBtn) {
 
-        downloadBtn.addEventListener("click", function () {
+// ============================================
+// DOWNLOAD GENERATED QUESTIONS AS PDF
+// ============================================
 
-            if (!generatedResult) {
-                showStatus("Generate questions first.", "error");
-                return;
-            }
+if (downloadBtn) {
 
-            const blob = new Blob(
-                [generatedResult],
-                { type: "text/plain;charset=utf-8" }
+    downloadBtn.addEventListener("click", function () {
+
+        if (!generatedResult) {
+            showStatus("Please generate questions first.", "error");
+            return;
+        }
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            showStatus("PDF library is not loaded. Refresh the page.", "error");
+            return;
+        }
+
+        try {
+
+            const { jsPDF } = window.jspdf;
+
+            const doc = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4"
+            });
+
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const margin = 18;
+            const usableWidth = pageWidth - margin * 2;
+
+            let y = 20;
+
+            // Title
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
+            doc.text("STUDYGEN AI", pageWidth / 2, y, {
+                align: "center"
+            });
+
+            y += 9;
+
+            doc.setFontSize(11);
+            doc.setFont("helvetica", "normal");
+            doc.text("Generated Exam Questions and Answers",
+                pageWidth / 2, y, {
+                    align: "center"
+                });
+
+            y += 12;
+
+            // Subject details
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+
+            const subject = getSettings().subject;
+            const chapter = getSettings().chapter || "All Chapters";
+
+            doc.text("Subject: " + subject, margin, y);
+
+            y += 7;
+
+            doc.text("Chapter: " + chapter, margin, y);
+
+            y += 12;
+
+            // Separator line
+            doc.setDrawColor(120, 130, 150);
+            doc.line(margin, y, pageWidth - margin, y);
+
+            y += 10;
+
+            // Main content
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+
+            const lines = doc.splitTextToSize(
+                generatedResult,
+                usableWidth
             );
 
-            const url = URL.createObjectURL(blob);
+            lines.forEach(function (line) {
 
-            const link = document.createElement("a");
+                if (y > pageHeight - margin) {
+                    doc.addPage();
+                    y = 20;
+                }
 
-            link.href = url;
-            link.download = "STUDYGEN_AI_Questions.txt";
+                doc.text(line, margin, y);
 
-            document.body.appendChild(link);
+                y += 6;
 
-            link.click();
+            });
 
-            document.body.removeChild(link);
+            // Footer on every page
+            const totalPages = doc.internal.getNumberOfPages();
 
-            URL.revokeObjectURL(url);
+            for (let i = 1; i <= totalPages; i++) {
 
-            showStatus("File downloaded successfully!", "success");
+                doc.setPage(i);
 
-        });
+                doc.setFontSize(8);
+                doc.setTextColor(120);
 
-    }
+                doc.text(
+                    "STUDYGEN AI | Page " + i + " of " + totalPages,
+                    pageWidth / 2,
+                    pageHeight - 10,
+                    { align: "center" }
+                );
+
+            }
+
+            // Download PDF
+            doc.save("STUDYGEN_AI_Questions.pdf");
+
+            showStatus("Your PDF has been downloaded successfully!", "success");
+
+        } catch (error) {
+
+            console.error("PDF Download Error:", error);
+
+            showStatus("Unable to create PDF: " + error.message, "error");
+
+        }
+
+    });
+
+}
+
+
 
 
     // ----------------------------------------
