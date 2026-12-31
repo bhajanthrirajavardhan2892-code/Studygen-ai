@@ -248,6 +248,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // GENERATE QUESTIONS
     // ----------------------------------
 
+    
+    // ----------------------------------
+    // GENERATE QUESTIONS - UPDATED
+    // ----------------------------------
+
     if (generateBtn) {
 
         generateBtn.addEventListener("click", async function () {
@@ -273,67 +278,68 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const settings = {
-
                 exam: examInput.value,
-
                 subject: subject,
-
                 chapter: chapter,
-
                 marks: marksInput.value,
-
                 questionType: questionTypeInput.value,
-
                 questionCount: questionCountInput.value,
-
                 language: languageInput.value
-
             };
 
             generateBtn.disabled = true;
             generateBtn.textContent = "Generating...";
 
-            showStatus("Connecting to STUDYGEN AI. Please wait...", false);
+            showStatus("Connecting to STUDYGEN AI...", false);
 
             try {
 
                 const response = await fetch("/api/generate", {
-
                     method: "POST",
-
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
                     },
-
                     body: JSON.stringify({
                         settings: settings,
                         notesText: notesText
                     })
-
                 });
+
+                const responseText = await response.text();
+
+                console.log("HTTP Status:", response.status);
+                console.log("Server Response:", responseText);
 
                 let data;
 
                 try {
-                    data = await response.json();
-                } catch (jsonError) {
+                    data = JSON.parse(responseText);
+                } catch (error) {
                     throw new Error(
-                        "Server returned an invalid response. Check your Vercel deployment."
+                        "Invalid server response. HTTP " +
+                        response.status +
+                        ". Response: " +
+                        responseText.substring(0, 250)
                     );
                 }
 
-                if (!response.ok || !data.success) {
-
+                if (!response.ok) {
                     throw new Error(
-                        data.error || "Question generation failed."
+                        data.error || "Server error: HTTP " + response.status
                     );
+                }
 
+                if (!data.success) {
+                    throw new Error(
+                        data.error || "Gemini generation failed."
+                    );
                 }
 
                 generatedResult = data.result || "";
 
                 if (!generatedResult.trim()) {
-                    throw new Error("Gemini returned an empty answer. Please try again.");
+                    throw new Error("Gemini returned an empty answer.");
                 }
 
                 resultContent.textContent = generatedResult;
@@ -350,7 +356,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             } catch (error) {
 
-                console.error("Generation error:", error);
+                console.error("Generation Error:", error);
 
                 showStatus(error.message, true);
 
@@ -362,6 +368,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
         });
+
+    }
 
     }
 
