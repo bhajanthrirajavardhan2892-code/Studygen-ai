@@ -5,7 +5,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>STUDYGEN AI - Smart Exam Preparation</title>
+    <title>STUDYGEN AI - Free AI Exam Question Generator</title>
+
+    <meta name="description" content="STUDYGEN AI helps students prepare for exams by generating important questions and answers from uploaded PDF study notes using artificial intelligence.">
+
+    <meta name="keywords" content="STUDYGEN AI, AI exam question generator, PDF question generator, AI study assistant, important questions, exam preparation, study notes">
+
+    <meta name="author" content="Bhajanthri Rajavardhan">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0b1020">
+
+    <link rel="canonical" href="https://studygen-ai-ivory.vercel.app/">
+
+    <meta property="og:title" content="STUDYGEN AI - AI Exam Question Generator">
+    <meta property="og:description" content="Upload your study notes in PDF format and generate exam-oriented questions and answers using AI.">
+    <meta property="og:url" content="https://studygen-ai-ivory.vercel.app/">
+    <meta property="og:type" content="website">
+
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="STUDYGEN AI">
+    <meta name="twitter:description" content="Generate important exam questions and answers from your PDF notes using AI.">
 
     <style>
         * {
@@ -360,10 +379,15 @@
         }
 
         .footer {
-            color: #64718c;
+            color: #8995b0;
             text-align: center;
             font-size: 12px;
+            line-height: 1.9;
             padding: 35px 0 10px;
+        }
+
+        .footer strong {
+            color: #c4b5fd;
         }
 
         @media (max-width: 850px) {
@@ -479,8 +503,6 @@
             <div class="ai-badge">AI POWERED</div>
         </header>
 
-        <!-- DASHBOARD -->
-
         <section id="dashboardSection" class="section active">
 
             <div class="welcome-card">
@@ -535,8 +557,6 @@
             </div>
 
         </section>
-
-        <!-- GENERATOR -->
 
         <section id="generatorSection" class="section">
 
@@ -678,8 +698,6 @@
 
         </section>
 
-        <!-- RESULTS -->
-
         <section id="resultsSection" class="section">
 
             <div class="result-header">
@@ -710,44 +728,4 @@
                     </button>
 
                     <button type="button"
-                            id="newGenerationBtn"
-                            class="secondary-btn">
-                        New Generation
-                    </button>
-
-                </div>
-
-            </div>
-
-            <div id="resultStatus"
-                 role="status"
-                 aria-live="polite"></div>
-
-            <div id="resultContent">
-                Your generated questions will appear here.
-            </div>
-
-        </section>
-
-        <footer class="footer">
-            STUDYGEN AI - Smart Exam Preparation
-        </footer>
-
-    </main>
-
-</div>
-
-<!-- PDF Libraries -->
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-<!-- Main JavaScript -->
-
-<script src="./script.js"></script>
-
-</body>
-</html>
+                    
