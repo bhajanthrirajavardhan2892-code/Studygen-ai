@@ -849,3 +849,411 @@
 
   document.querySelectorAll(".nav-btn").forEach(button => {
     button.addEventListener(
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const $ = id => document.getElementById(id);
+
+  let generatedText = "";
+
+  const sections = {
+    dashboard: $("dashboardSection"),
+    generator: $("generatorSection"),
+    results: $("resultsSection")
+  };
+
+  const titles = {
+    dashboard: "Dashboard",
+    generator: "Generate Questions",
+    results: "Generated Results"
+  };
+
+  function showSection(name) {
+    if (!sections[name]) return;
+
+    Object.keys(sections).forEach(key => {
+      sections[key].classList.toggle("active", key === name);
+    });
+
+    $("pageTitle").textContent = titles[name];
+
+    document.querySelectorAll(".nav-btn").forEach(button => {
+      button.classList.toggle("active", button.dataset.section === name);
+    });
+
+    window.scrollTo(0, 0);
+  }
+
+  function status(id, message, type) {
+    const element = $(id);
+    element.textContent = message;
+    element.className = "status show " + (type || "info");
+  }
+
+  function clearStatus(id) {
+    $(id).textContent = "";
+    $(id).className = "status";
+  }
+
+  function renderResult(text) {
+    const container = $("resultContent");
+    container.replaceChildren();
+
+    const pre = document.createElement("pre");
+    pre.textContent = text;
+    container.appendChild(pre);
+  }
+
+  // CENTRAL BUTTON CLICK HANDLER
+  document.addEventListener("click", async function (event) {
+
+    const button = event.target.closest("button, .exam-card");
+    if (!button) return;
+
+    // Navigation buttons
+    if (button.classList.contains("nav-btn")) {
+      showSection(button.dataset.section);
+      return;
+    }
+
+    // Dashboard start button
+    if (button.id === "startBtn") {
+      showSection("generator");
+      return;
+    }
+
+    // Exam category cards
+    if (button.classList.contains("exam-card")) {
+      $("examCategory").value = button.dataset.exam;
+      showSection("generator");
+      return;
+    }
+
+    // Clear all
+    if (button.id === "clearBtn") {
+      $("examCategory").value = "Engineering";
+      $("competitiveExam").value = "";
+      $("subject").value = "";
+      $("chapter").value = "";
+      $("marks").value = "All Marks";
+      $("questionType").value = "Both";
+      $("questionCount").value = "10";
+      $("language").value = "Simple English";
+      $("notesFile").value = "";
+      $("notesFileName").textContent = "No PDF selected";
+
+      clearStatus("statusMessage");
+      return;
+    }
+
+    // New generation
+    if (button.id === "newGenerationBtn") {
+      showSection("generator");
+      return;
+    }
+
+    // Copy questions
+    if (button.id === "copyBtn") {
+      if (!generatedText) {
+        status("resultStatus", "No generated questions to copy.", "error");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(generatedText);
+        status("resultStatus", "Copied successfully!", "success");
+      } catch (error) {
+        const textarea = document.createElement("textarea");
+        textarea.value = generatedText;
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        const copied = document.execCommand("copy");
+        textarea.remove();
+
+        status(
+          "resultStatus",
+          copied ? "Copied successfully!" : "Please copy the text manually.",
+          copied ? "success" : "error"
+        );
+      }
+
+      return;
+    }
+
+    // Print
+    if (button.id === "printBtn") {
+      if (!generatedText) {
+        status("resultStatus", "Generate questions before printing.", "error");
+        return;
+      }
+
+      window.print();
+      return;
+    }
+
+    // Download PDF
+    if (button.id === "downloadBtn") {
+      if (!generatedText) {
+        status("resultStatus", "Generate questions before downloading.", "error");
+        return;
+      }
+
+      if (typeof window.html2pdf !== "function") {
+        status("resultStatus", "PDF library unavailable. Please try Print.", "error");
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Preparing PDF...";
+
+      try {
+        const content = document.createElement("div");
+        content.style.padding = "25px";
+        content.style.background = "#ffffff";
+        content.style.color = "#20243a";
+        content.style.fontFamily = "Arial, sans-serif";
+        content.style.whiteSpace = "pre-wrap";
+        content.style.lineHeight = "1.7";
+
+        const heading = document.createElement("h2");
+        heading.textContent = "STUDYGEN AI - Questions and Answers";
+
+        const text = document.createElement("div");
+        text.textContent = generatedText;
+
+        content.appendChild(heading);
+        content.appendChild(text);
+
+        await window.html2pdf()
+          .set({
+            margin: 10,
+            filename: "STUDYGEN-AI-Questions.pdf",
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: {
+              unit: "mm",
+              format: "a4",
+              orientation: "portrait"
+            }
+          })
+          .from(content)
+          .save();
+
+        status("resultStatus", "PDF downloaded successfully!", "success");
+
+      } catch (error) {
+        status("resultStatus", error.message || "PDF download failed.", "error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Download PDF";
+      }
+
+      return;
+    }
+
+    // Generate questions
+    if (button.id === "generateBtn") {
+      await generateQuestions(button);
+    }
+
+  });
+
+  // PDF selection
+  $("notesFile").addEventListener("change", function () {
+    const file = this.files[0];
+
+    clearStatus("statusMessage");
+
+    if (!file) {
+      $("notesFileName").textContent = "No PDF selected";
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      this.value = "";
+      $("notesFileName").textContent = "No PDF selected";
+      status("statusMessage", "Please select a PDF file.", "error");
+      return;
+    }
+
+    $("notesFileName").textContent = "Selected: " + file.name;
+  });
+
+  // Extract text from PDF
+  async function extractPDFText(file) {
+    if (!window.pdfjsLib) {
+      throw new Error("PDF reader library failed to load. Check your internet connection.");
+    }
+
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const buffer = await file.arrayBuffer();
+
+    const pdf = await window.pdfjsLib.getDocument({
+      data: new Uint8Array(buffer)
+    }).promise;
+
+    let result = "";
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+
+      result += content.items.map(item => item.str || "").join(" ") + "\n";
+    }
+
+    return result.trim();
+  }
+
+  async function generateQuestions(button) {
+    const file = $("notesFile").files[0];
+    const subject = $("subject").value.trim();
+
+    if (!file) {
+      status("statusMessage", "Please upload your PDF notes.", "error");
+      return;
+    }
+
+    if (!subject) {
+      status("statusMessage", "Please enter your subject.", "error");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Analysing Notes...";
+
+    try {
+      status("statusMessage", "Extracting PDF text...", "info");
+
+      const notesText = await extractPDFText(file);
+
+      if (!notesText || notesText.length < 20) {
+        throw new Error("No readable text found in this PDF.");
+      }
+
+      const settings = {
+        examCategory: $("examCategory").value,
+        competitiveExam: $("competitiveExam").value,
+        subject: subject,
+        chapter: $("chapter").value,
+        marks: $("marks").value,
+        questionType: $("questionType").value,
+        questionCount: Number($("questionCount").value),
+        language: $("language").value
+      };
+
+      const prompt = `
+You are STUDYGEN AI, an exam preparation assistant.
+
+Analyse the following notes and generate important exam questions WITH answers.
+
+Exam category: ${settings.examCategory}
+Exam name: ${settings.competitiveExam || "Not specified"}
+Subject: ${settings.subject}
+Chapter: ${settings.chapter || "All topics"}
+Marks: ${settings.marks}
+Question type: ${settings.questionType}
+Number of questions: ${settings.questionCount}
+Language: ${settings.language}
+
+Generate accurate, well-organised, exam-oriented questions and answers.
+Use the uploaded notes as the primary source.
+If Both is selected, include both short and long answer questions.
+
+NOTES:
+${notesText}
+`;
+
+      status("statusMessage", "Connecting to AI...", "info");
+
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt: prompt,
+          text: notesText,
+          notesText: notesText,
+          pdfText: notesText,
+          content: notesText,
+          ...settings
+        })
+      });
+
+      const responseText = await response.text();
+
+      let data;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        data = responseText;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data === "object"
+            ? data.error || data.message || "AI server error: " + response.status
+            : data || "AI server error: " + response.status
+        );
+      }
+
+      let result = "";
+
+      if (typeof data === "string") {
+        result = data;
+      } else {
+        const fields = [
+          "questions",
+          "result",
+          "output",
+          "text",
+          "answer",
+          "content",
+          "generatedText"
+        ];
+
+        for (const field of fields) {
+          if (data && data[field] != null) {
+            result = typeof data[field] === "string"
+              ? data[field]
+              : JSON.stringify(data[field], null, 2);
+            break;
+          }
+        }
+      }
+
+      if (!result) {
+        throw new Error("The server did not return generated questions.");
+      }
+
+      generatedText = result;
+      renderResult(result);
+
+      $("resultMeta").textContent =
+        settings.subject + " | " +
+        settings.marks + " | " +
+        settings.questionType + " | " +
+        settings.questionCount + " questions";
+
+      clearStatus("resultStatus");
+      showSection("results");
+
+    } catch (error) {
+      console.error("STUDYGEN AI:", error);
+      status("statusMessage", error.message || "Something went wrong.", "error");
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "✦ Generate Questions";
+    }
+  }
+
+  console.log("STUDYGEN AI: Button handlers loaded successfully.");
+
+});
+</script>
