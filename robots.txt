@@ -1,4 +1,5 @@
+
 User-agent: *
 Allow: /
 
-Sitemap: https://studygen-j0ytlzpv6-bhajanthrirajavardhan2892-code.vercel.app/sitemap.xml
+Sitemap: https://studygen-ai-ivory.vercel.app/sitemap.xml
