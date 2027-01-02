@@ -60,6 +60,42 @@ document.addEventListener("DOMContentLoaded", function () {
         resultStatus.style.color = color;
     }
 
+    // GREEK SYMBOL CONVERSION
+    function convertGreekSymbols(text) {
+        const greek = {
+            lambda: "λ",
+            lamda: "λ",
+            alpha: "α",
+            beta: "β",
+            gamma: "γ",
+            delta: "δ",
+            epsilon: "ε",
+            zeta: "ζ",
+            eta: "η",
+            theta: "θ",
+            iota: "ι",
+            kappa: "κ",
+            mu: "μ",
+            nu: "ν",
+            xi: "ξ",
+            pi: "π",
+            rho: "ρ",
+            sigma: "σ",
+            tau: "τ",
+            upsilon: "υ",
+            phi: "φ",
+            chi: "χ",
+            psi: "ψ",
+            omega: "ω"
+        };
+
+        return String(text).replace(
+            /\b(lambda|lamda|alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)\b/gi,
+            match => greek[match.toLowerCase()]
+        );
+    }
+
+    // NAVIGATION
     function showSection(name) {
         const sections = { dashboard, generator, results };
 
@@ -81,14 +117,13 @@ document.addEventListener("DOMContentLoaded", function () {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // NAVIGATION
     document.querySelectorAll(".nav-btn").forEach(button => {
         button.addEventListener("click", () => {
             showSection(button.dataset.section);
         });
     });
 
-    // START
+    // START BUTTON
     startBtn.addEventListener("click", () => {
         showSection("generator");
     });
@@ -141,7 +176,29 @@ document.addEventListener("DOMContentLoaded", function () {
         message("PDF selected successfully.", "#4ade80");
     });
 
-    // EXTRACT PDF TEXT
+    // LOAD OCR LIBRARY
+    async function loadTesseract() {
+        if (window.Tesseract) return;
+
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+
+            script.src =
+                "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+
+            script.onload = resolve;
+
+            script.onerror = () => {
+                reject(new Error(
+                    "OCR library failed to load. Check your internet connection."
+                ));
+            };
+
+            document.head.appendChild(script);
+        });
+    }
+
+    // EXTRACT PDF TEXT WITH AUTOMATIC OCR
     async function extractPdfText(file) {
         if (!window.pdfjsLib) {
             throw new Error(
@@ -157,28 +214,83 @@ document.addEventListener("DOMContentLoaded", function () {
         }).promise;
 
         let text = "";
+        let pagesWithoutText = [];
 
+        // FIRST TRY SELECTABLE TEXT
         for (let i = 1; i <= pdf.numPages; i++) {
-            message("Reading PDF page " + i + " of " + pdf.numPages + "...");
+            message(
+                "Reading PDF page " + i + " of " + pdf.numPages + "..."
+            );
 
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
 
-            text += "\n\n" + content.items
+            const pageText = content.items
                 .map(item => item.str || "")
-                .join(" ");
+                .join(" ")
+                .trim();
+
+            if (pageText) {
+                text += "\n\n" + pageText;
+            } else {
+                pagesWithoutText.push(i);
+            }
         }
 
-        text = text.trim();
+        // OCR ONLY PAGES WITHOUT SELECTABLE TEXT
+        if (pagesWithoutText.length > 0) {
+            message("Scanned pages detected. Starting OCR...");
+
+            await loadTesseract();
+
+            const worker = await Tesseract.createWorker("eng");
+
+            try {
+                for (const pageNumber of pagesWithoutText) {
+                    message(
+                        "OCR reading page " + pageNumber +
+                        " of " + pdf.numPages + "..."
+                    );
+
+                    const page = await pdf.getPage(pageNumber);
+
+                    const viewport = page.getViewport({ scale: 2 });
+
+                    const canvas = document.createElement("canvas");
+                    const context = canvas.getContext("2d");
+
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+
+                    const result = await worker.recognize(canvas);
+
+                    text += "\n\n" + result.data.text;
+
+                    canvas.width = 0;
+                    canvas.height = 0;
+                }
+            } finally {
+                await worker.terminate();
+            }
+        }
+
+        text = convertGreekSymbols(text.trim());
 
         if (!text) {
             throw new Error(
-                "No selectable text found. Scanned PDFs require OCR."
+                "Unable to read this PDF. Please upload a clearer PDF."
             );
         }
 
         if (text.length > 95000) {
-            throw new Error("PDF text is too large. Upload shorter notes.");
+            throw new Error(
+                "PDF text is too large. Upload shorter notes."
+            );
         }
 
         return text;
@@ -232,7 +344,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ settings, notesText })
+                body: JSON.stringify({
+                    settings,
+                    notesText
+                })
             });
 
             const raw = await response.text();
@@ -252,16 +367,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             }
 
-            if (typeof data.result !== "string" || !data.result.trim()) {
+            if (
+                typeof data.result !== "string" ||
+                !data.result.trim()
+            ) {
                 throw new Error("Gemini returned an empty result.");
             }
 
-            generatedResult = data.result
-                .replace(/\r\n/g, "\n")
-                .replace(/\r/g, "\n")
-                .replace(/^#{1,6}\s*/gm, "")
-                .replace(/\*\*/g, "")
-                .trim();
+            generatedResult = convertGreekSymbols(
+                data.result
+                    .replace(/\r\n/g, "\n")
+                    .replace(/\r/g, "\n")
+                    .replace(/^#{1,6}\s*/gm, "")
+                    .replace(/\*\*/g, "")
+                    .trim()
+            );
 
             resultContent.textContent = generatedResult;
 
@@ -271,13 +391,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 " | Questions: " + settings.questionCount +
                 " | Marks: " + settings.marks;
 
-            resultMessage("Questions generated successfully.", "#4ade80");
+            resultMessage(
+                "Questions generated successfully.",
+                "#4ade80"
+            );
+
             message("Generation completed.", "#4ade80");
             showSection("results");
 
         } catch (error) {
             console.error("Generation error:", error);
-            message(error.message || "Generation failed.", "#f87171");
+
+            message(
+                error.message || "Generation failed.",
+                "#f87171"
+            );
+
         } finally {
             busy = false;
             generateBtn.disabled = false;
@@ -316,14 +445,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
         try {
             await navigator.clipboard.writeText(generatedResult);
+
             resultMessage("Copied successfully.", "#4ade80");
+
         } catch {
             const area = document.createElement("textarea");
+
             area.value = generatedResult;
             document.body.appendChild(area);
             area.select();
 
             const copied = document.execCommand("copy");
+
             area.remove();
 
             resultMessage(
@@ -333,98 +466,109 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    
-        
-
-// DOWNLOAD PDF - COMPLETE CONTENT, MULTIPLE PAGES
-downloadBtn.addEventListener("click", async function () {
-
-    if (!generatedResult || !generatedResult.trim()) {
-        resultMessage("Generate questions first.", "#f87171");
-        return;
-    }
-
-    if (!window.jspdf || !window.jspdf.jsPDF) {
-        resultMessage("PDF library is missing. Check index.html.", "#f87171");
-        return;
-    }
-
-    downloadBtn.disabled = true;
-    downloadBtn.textContent = "Creating PDF...";
-
-    try {
-        const { jsPDF } = window.jspdf;
-
-        const pdf = new jsPDF({
-            orientation: "portrait",
-            unit: "mm",
-            format: "a4"
-        });
-
-        const pageWidth = 210;
-        const pageHeight = 297;
-        const margin = 15;
-        const usableWidth = pageWidth - margin * 2;
-        const bottomLimit = pageHeight - margin;
-
-        let y = 20;
-
-        function addText(text, fontSize, style, color) {
-            pdf.setFont("helvetica", style);
-            pdf.setFontSize(fontSize);
-            pdf.setTextColor(...color);
-
-            const lines = pdf.splitTextToSize(
-                String(text),
-                usableWidth
-            );
-
-            const lineHeight = fontSize * 0.45;
-
-            lines.forEach(line => {
-                if (y + lineHeight > bottomLimit) {
-                    pdf.addPage();
-                    y = 20;
-                }
-
-                pdf.text(line, margin, y);
-                y += lineHeight;
-            });
-
-            y += 2;
+    // DOWNLOAD PDF
+    downloadBtn.addEventListener("click", async function () {
+        if (!generatedResult || !generatedResult.trim()) {
+            resultMessage("Generate questions first.", "#f87171");
+            return;
         }
 
-        addText("STUDYGEN AI", 20, "bold", [60, 40, 120]);
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            resultMessage(
+                "PDF library is missing. Check index.html.",
+                "#f87171"
+            );
+            return;
+        }
 
-        addText(
-            "Generated Questions and Answers",
-            14,
-            "bold",
-            [30, 30, 30]
-        );
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = "Creating PDF...";
 
-        addText(resultMeta.textContent, 9, "normal", [80, 80, 80]);
+        try {
+            const { jsPDF } = window.jspdf;
 
-        addText(generatedResult, 11, "normal", [0, 0, 0]);
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4"
+            });
 
-        pdf.save("STUDYGEN_AI_Questions_Answers.pdf");
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const margin = 15;
+            const usableWidth = pageWidth - margin * 2;
+            const bottomLimit = pageHeight - margin;
 
-        resultMessage(
-            "Complete PDF downloaded successfully.",
-            "#4ade80"
-        );
+            let y = 20;
 
-    } catch (error) {
-        console.error("PDF error:", error);
-        resultMessage("PDF error: " + error.message, "#f87171");
+            function addText(text, fontSize, style, color) {
+                pdf.setFont("helvetica", style);
+                pdf.setFontSize(fontSize);
+                pdf.setTextColor(...color);
 
-    } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = "Download PDF";
-    }
-});
+                const lines = pdf.splitTextToSize(
+                    String(text),
+                    usableWidth
+                );
 
+                const lineHeight = fontSize * 0.45;
 
+                lines.forEach(line => {
+                    if (y + lineHeight > bottomLimit) {
+                        pdf.addPage();
+                        y = 20;
+                    }
+
+                    pdf.text(line, margin, y);
+                    y += lineHeight;
+                });
+
+                y += 2;
+            }
+
+            addText("STUDYGEN AI", 20, "bold", [60, 40, 120]);
+
+            addText(
+                "Generated Questions and Answers",
+                14,
+                "bold",
+                [30, 30, 30]
+            );
+
+            addText(
+                resultMeta.textContent,
+                9,
+                "normal",
+                [80, 80, 80]
+            );
+
+            addText(
+                generatedResult,
+                11,
+                "normal",
+                [0, 0, 0]
+            );
+
+            pdf.save("STUDYGEN_AI_Questions_Answers.pdf");
+
+            resultMessage(
+                "PDF downloaded. Check Greek symbols in the file.",
+                "#4ade80"
+            );
+
+        } catch (error) {
+            console.error("PDF error:", error);
+
+            resultMessage(
+                "PDF error: " + error.message,
+                "#f87171"
+            );
+
+        } finally {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = "Download PDF";
+        }
+    });
 
     // PRINT
     printBtn.addEventListener("click", () => {
@@ -456,13 +600,16 @@ downloadBtn.addEventListener("click", async function () {
                         padding: 25px;
                         line-height: 1.7;
                     }
+
                     h1, h2 {
                         text-align: center;
                     }
+
                     .content {
                         white-space: pre-wrap;
                         overflow-wrap: break-word;
                     }
+
                     @media print {
                         body {
                             padding: 10mm;
@@ -496,11 +643,22 @@ downloadBtn.addEventListener("click", async function () {
 
         resultMeta.textContent = "";
         resultMessage("");
+
         showSection("generator");
-        message("Ready for a new generation.", "#4ade80");
+
+        message(
+            "Ready for a new generation.",
+            "#4ade80"
+        );
     });
 
     // READY
-    console.log("STUDYGEN AI: All event listeners registered.");
-    message("STUDYGEN AI is ready.", "#4ade80");
+    console.log(
+        "STUDYGEN AI: All event listeners registered."
+    );
+
+    message(
+        "STUDYGEN AI is ready.",
+        "#4ade80"
+    );
 });
